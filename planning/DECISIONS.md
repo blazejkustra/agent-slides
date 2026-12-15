@@ -37,11 +37,24 @@ Every edit, from the canvas, the notes box, the agent or another editor, ends up
 
 The agent panel runs the Claude Agent SDK `query()` with `pathToClaudeCodeExecutable` pointing at the user's installed `claude`. It uses whatever sign-in that install already has (subscription, API key, Bedrock, Vertex) and the env from the user's `~/.claude/settings.json`. Podium does not touch or strip auth.
 
-- **Tools:** Read, Edit, Write, Glob, Grep, WebSearch, WebFetch, plus two Podium tools over an in-process MCP server: `look_at_slides` (renders slides to PNG so the agent checks its own layout) and `check_deck` (parses the file and reports problems).
+- **Tools:** Read, Edit, Write, Glob, Grep, WebSearch, WebFetch, plus three Podium tools over an in-process MCP server: `look_at_slides` (renders slides to PNG so the agent checks its own layout), `check_deck` (parses the file and reports problems) and `resolve_comment` (closes a comment with a reply).
 - **Guardrails** sit in `canUseTool`: writes only inside the deck folder (outside `.podium/`, with symlinks resolved), no reads of keys or `.env` files, no shell. A hook validates `deck.yaml` after each edit and tells the agent about YAML errors right away.
-- **Context per turn:** the slide you are looking at and a summary of what you changed by hand since the last turn, so "make this shorter" and "keep my wording" mean what you expect.
+- **Context per turn:** the slide you are looking at, what you selected, your open comments, and a summary of what you changed by hand since the last turn, so "make this shorter" and "keep my wording" mean what you expect.
 - **User settings are not loaded** (`settingSources: []`), so a user's project hooks or CLAUDE.md files do not leak into deck editing. The system prompt describes the deck format.
 - Replies stream into the panel. Each turn shows the files it touched, how many slides changed, and Undo.
+
+## Selecting things and leaving comments
+
+Every element on the slide (title, subtitle, each bullet, quote, author, number, label, caption, code, image or video) can be selected, edited in place and handed to the agent.
+
+- A click selects with an outline and handles, Shift-click adds to the selection, a drag draws an area, and a range in the notes box counts too. Enter or a double-click edits, Escape leaves, Delete removes, and every change goes through the same operations and undo as typing.
+- The selection shows as chips above the prompt. Each turn sends a `<selection>` block with a stable id per element (`what.bullets[2]`, `quote.text`, `what.notes` with a character range), the slide, the layout and the current text, so "make this shorter" or "why is this here" points at exactly one thing. Bullets are found again by their text if they moved.
+- Comments are notes for the agent pinned to a selection. They live in `.podium/comments.json`, show as numbered markers on the slide, and go to the agent in a `<comments>` block. The agent closes one with the `resolve_comment` tool and a short reply, and you can mark one done yourself.
+- This follows Uncut's "add to chat" mentions: the same idea of picking things on screen and naming them in the prompt, with ids the agent can act on.
+
+## Images and videos: crop and size on the slide
+
+Media has two optional fields, `focus` (an `object-position` such as `30% 50%`) and `size` (10 to 99, a percentage of its box). Dragging a filled image pans the crop, the corner handles resize, and Reset removes both. They are plain fields in `deck.yaml`, so the agent can set them too, and the PDF and shared page render them the same way.
 
 ## Present mode and presenter window
 
@@ -58,6 +71,7 @@ Share builds a static copy (viewer, `deck.json`, referenced assets, fonts, `slid
 - `X-Robots-Tag: noindex, nofollow`, a `robots.txt` that disallows everything, and a robots meta tag keep it out of search engines. `workers_dev` and preview URLs are off, so the only address is the custom domain.
 - Hidden slides are never published. Notes are left out unless you tick the box.
 - The domain and account id come from `~/.podium/settings.json` or the environment, so nothing account-specific is committed or baked in.
+- Workers static assets answer every request with the whole file and ignore `Range`, and iOS Safari will not play a video served that way. The share Worker (`src/server/share-worker.js`) runs first, serves `Range` requests itself with `206` and the right `Content-Length`, answers `416` for ranges past the end, and passes everything else through to the assets. It was checked on an iOS simulator against `wrangler dev`.
 
 Hosting on someone else's service (a Podium cloud) would make sharing one click, but it needs accounts, storage and abuse handling. Publishing to the presenter's own Cloudflare keeps v1 free of servers we would have to run.
 
@@ -65,11 +79,14 @@ Hosting on someone else's service (a Podium cloud) would make sharing one click,
 
 Nothing in v1 is multi-user, but the pieces it would need are already in place: every change is an operation addressed by stable ids, history records who made each change (you, the agent, or another editor), and every window already renders from server-pushed deck snapshots. Comments would hang off slide ids. Live co-editing would mean relaying operations between machines instead of between windows.
 
+## One place for the name
+
+The product name, package name, default deck folder, data folder, environment variable prefix, Worker name prefix and MCP server name all come from `src/brand.ts`. `node scripts/rename.ts "New Name"` rewrites that file and the remaining mentions in docs, samples and package metadata, and a unit test fails if the name shows up anywhere else in `src/`.
+
 ## Known limits
 
 - The agent cannot ask for approval mid-turn. Writes inside the deck are allowed and everything else is denied, and the user reviews afterwards with Undo.
 - Podium loads no Claude settings files, so it skips an `apiKeyHelper` set there. Env-based and keychain sign-ins work.
 - Turn revert works per field. If you and the agent both changed the same field, your version wins and the agent's change stays partly applied.
 - HTML import keeps text, notes, timings and the first media per slide. Custom visuals and scripted animations do not come across.
-- Cloudflare static assets ignore HTTP range requests. Videos played fine in Chromium and Playwright's WebKit, but this was not checked on a real iPhone, and iOS Safari is strict about ranges for video.
 - No themes editor yet: three built-in themes, chosen per deck.

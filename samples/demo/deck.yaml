@@ -31,7 +31,7 @@ slides:
 
   - id: quote
     layout: statement
-    text: Spend your time on the **story**, not on nudging text boxes.
+    text: Spend your time on the **story** and let the agent move the boxes.
     author: The idea behind Podium
     time: 30
     notes: |
