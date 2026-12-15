@@ -1,12 +1,12 @@
+import { NAME, envName } from "../brand.ts";
 import { chromium, type Browser, type Page } from "playwright-core";
 
-const NO_BROWSER =
-  "Podium needs Google Chrome (or Chromium) to export PDFs and let the agent look at slides. Install Chrome, or run: npx playwright install chromium";
+const NO_BROWSER = `${NAME} needs Google Chrome (or Chromium) to export PDFs and let the agent look at slides. Install Chrome, or run: npx playwright install chromium`;
 
 let launching: Promise<Browser> | undefined;
 
 async function launch(): Promise<Browser> {
-  const executablePath = process.env.PODIUM_CHROME;
+  const executablePath = process.env[envName("CHROME")];
   const attempts = executablePath ? [{ executablePath }] : [{ channel: "chrome" }, {}];
   for (const options of attempts) {
     try {
@@ -40,5 +40,5 @@ export async function closeBrowser() {
 }
 
 export async function waitForRender(page: Page) {
-  await page.waitForFunction(() => (window as unknown as { podiumReady?: boolean }).podiumReady === true, null, { timeout: 30_000 });
+  await page.waitForFunction(() => (window as unknown as { slidesReady?: boolean }).slidesReady === true, null, { timeout: 30_000 });
 }

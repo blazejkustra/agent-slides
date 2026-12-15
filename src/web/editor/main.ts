@@ -1,4 +1,5 @@
 import "../styles/app.css";
+import { NAME, SLUG, settingKey } from "../../brand.ts";
 import { THEMES } from "../../core/deck.ts";
 import { api, deckIdFromPath, subscribe, type DeckInfo, type ServerEvent } from "../api.ts";
 import { applyAppearance, h, readSetting, writeSetting } from "../dom.ts";
@@ -28,9 +29,9 @@ function presentUrl(ctx: EditorContext, fromHere: boolean) {
 }
 
 function cycleAppearance(button: HTMLButtonElement) {
-  const current = readSetting("podium.appearance") ?? "system";
+  const current = readSetting(settingKey("appearance")) ?? "system";
   const next = APPEARANCES[(APPEARANCES.indexOf(current as (typeof APPEARANCES)[number]) + 1) % APPEARANCES.length];
-  writeSetting("podium.appearance", next);
+  writeSetting(settingKey("appearance"), next);
   applyAppearance();
   button.title = `Appearance: ${next}`;
   toast(`Appearance: ${next}`, "info", 1500);
@@ -60,14 +61,14 @@ class TopBar {
       { label: "Slides with notes (PDF)", hint: "A handout: each slide with its speaker notes", action: () => exportPdf(ctx, "handout") },
     ]);
     const presentMenu = menuButton(h("button", { class: "btn primary" }, icon("play"), "Present"), () => [
-      { label: "From the start", hint: "Then press F for fullscreen, S for notes", action: () => window.open(presentUrl(ctx, false), "podium-present") },
-      { label: "From this slide", action: () => window.open(presentUrl(ctx, true), "podium-present") },
+      { label: "From the start", hint: "Then press F for fullscreen, S for notes", action: () => window.open(presentUrl(ctx, false), `${SLUG}-present`) },
+      { label: "From this slide", action: () => window.open(presentUrl(ctx, true), `${SLUG}-present`) },
     ]);
     const appearance = h("button", { class: "btn quiet icon", title: "Appearance", onclick: () => cycleAppearance(appearance) }, icon("sun"));
     this.el = h(
       "header",
       { class: "topbar" },
-      h("a", { class: "brand", href: "/", title: "All decks" }, "Podium"),
+      h("a", { class: "brand", href: "/", title: "All decks" }, NAME),
       this.title,
       this.status,
       h("span", { class: "spacer" }),
@@ -78,7 +79,7 @@ class TopBar {
       exportMenu,
       h("button", { class: "btn", onclick: () => showShare(ctx) }, icon("share"), "Share"),
       presentMenu,
-      h("button", { class: "btn quiet icon", title: "How Podium works", onclick: () => openDialog(welcomeDialog) }, icon("help")),
+      h("button", { class: "btn quiet icon", title: `How ${NAME} works`, onclick: () => openDialog(welcomeDialog) }, icon("help")),
       appearance,
     );
     ctx.on("deck", () => this.render());
@@ -94,7 +95,7 @@ class TopBar {
     this.redo.disabled = !snapshot.canRedo;
     this.status.textContent = agent.running ? "Agent is editing" : snapshot.label;
     this.status.classList.toggle("is-agent", agent.running);
-    document.title = `${snapshot.deck.title} - Podium`;
+    document.title = `${snapshot.deck.title} - ${NAME}`;
   }
 }
 
@@ -154,7 +155,7 @@ async function start() {
   canvas.render();
   shortcuts(ctx);
   subscribe(id, (event) => handleEvent(ctx, event));
-  if (!readSetting("podium.welcomed")) openDialog(welcomeDialog, () => writeSetting("podium.welcomed", "1"));
+  if (!readSetting(settingKey("welcomed"))) openDialog(welcomeDialog, () => writeSetting(settingKey("welcomed"), "1"));
 }
 
 start().catch((error: unknown) => toast((error as Error).message, "error", 10_000));

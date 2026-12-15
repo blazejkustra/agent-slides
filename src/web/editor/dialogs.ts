@@ -1,3 +1,4 @@
+import { NAME } from "../../brand.ts";
 import { api, type Settings } from "../api.ts";
 import { h } from "../dom.ts";
 import { openDialog, toast } from "../ui.ts";
@@ -51,7 +52,7 @@ function settingsFields(settings: Settings) {
     h(
       "p",
       {},
-      "Podium publishes a static copy of the deck to Cloudflare Workers on your own account, at a random subdomain of a domain you have there. Sign in once with ",
+      `${NAME} publishes a static copy of the deck to Cloudflare Workers on your own account, at a random subdomain of a domain you have there. Sign in once with `,
       h("code", {}, "npx wrangler login"),
       ".",
     ),

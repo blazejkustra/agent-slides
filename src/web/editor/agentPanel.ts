@@ -1,3 +1,4 @@
+import { NAME, settingKey } from "../../brand.ts";
 import { inlineHtml } from "../../core/markdown.ts";
 import type { AgentItem, Turn } from "../api.ts";
 import { h, readSetting, writeSetting } from "../dom.ts";
@@ -46,7 +47,7 @@ export class AgentPanel {
       "aria-label": "Message the agent",
     });
     this.sendButton = h("button", { class: "btn primary", onclick: () => this.submit() });
-    this.model = h("select", { class: "field model", "aria-label": "Model", onchange: () => writeSetting("podium.model", this.model.value) });
+    this.model = h("select", { class: "field model", "aria-label": "Model", onchange: () => writeSetting(settingKey("model"), this.model.value) });
     this.input.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
         event.preventDefault();
@@ -77,7 +78,7 @@ export class AgentPanel {
 
   private renderModels() {
     if (this.model.options.length) return;
-    const saved = readSetting("podium.model") ?? "";
+    const saved = readSetting(settingKey("model")) ?? "";
     for (const option of this.ctx.agent.models) this.model.append(h("option", { value: option.id, selected: option.id === saved }, option.name));
   }
 
@@ -90,11 +91,11 @@ export class AgentPanel {
         h(
           "p",
           {},
-          "Podium's agent runs your own Claude Code. Install it with ",
+          `${NAME}'s agent runs your own Claude Code. Install it with `,
           h("code", {}, "npm install -g @anthropic-ai/claude-code"),
           ", run ",
           h("code", {}, "claude"),
-          " once to sign in, then restart Podium.",
+          ` once to sign in, then restart ${NAME}.`,
         ),
       );
     }

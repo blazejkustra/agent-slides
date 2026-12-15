@@ -1,3 +1,4 @@
+import { NAME } from "../brand.ts";
 import { h } from "./dom.ts";
 
 const ICON_PATHS: Record<string, string> = {
@@ -139,8 +140,8 @@ export function welcomeDialog(close: () => void) {
   return h(
     "div",
     {},
-    h("h2", {}, "Welcome to Podium"),
-    h("p", {}, "Podium makes slide decks you can steer by talking to an agent. Here is everything you need in a minute."),
+    h("h2", {}, `Welcome to ${NAME}`),
+    h("p", {}, `${NAME} makes slide decks you can steer by talking to an agent. Here is everything you need in a minute.`),
     h("ol", { class: "steps" }, ...WELCOME_STEPS.map(([title, text]) => h("li", {}, h("div", {}, h("b", {}, title), h("span", {}, text))))),
     h("div", { class: "actions" }, h("button", { class: "btn primary", onclick: close }, "Start")),
   );

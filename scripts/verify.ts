@@ -3,6 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { BRAND, settingKey } from "../src/brand.ts";
 import { parseDeck } from "../src/core/parse.ts";
 import { chromium, webkit, type Browser, type BrowserType, type Page } from "playwright";
 
@@ -35,7 +36,7 @@ async function newPage(browser: Browser, options: { width?: number; height?: num
     colorScheme: options.dark ? "dark" : "light",
     recordVideo: options.video ? { dir: options.video, size: { width: options.width ?? 1440, height: options.height ?? 900 } } : undefined,
   });
-  if (!options.firstRun) await context.addInitScript(() => localStorage.setItem("podium.welcomed", "1"));
+  if (!options.firstRun) await context.addInitScript((key) => localStorage.setItem(key, "1"), settingKey("welcomed"));
   const page = await context.newPage();
   page.on("pageerror", (error) => check(false, `no page error (${error.message})`));
   return page;
@@ -245,7 +246,7 @@ async function resetDeck(home: string) {
 async function main() {
   mkdirSync(out, { recursive: true });
   execFileSync(process.execPath, [path.join(root, "scripts/build.ts")]);
-  const home = mkdtempSync(path.join(os.tmpdir(), "podium-verify-"));
+  const home = mkdtempSync(path.join(os.tmpdir(), `${BRAND.slug}-verify-`));
   cpSync(path.join(root, "samples/demo"), path.join(home, DECK), { recursive: true });
   const server = await startServer(home);
   try {

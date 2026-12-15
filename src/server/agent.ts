@@ -10,6 +10,7 @@ import { changedSlideCount, revertOps } from "../core/revert.ts";
 import { AGENT_SYSTEM, turnPrompt } from "./agentPrompt.ts";
 import { slidePictures } from "./export.ts";
 import type { DeckStore } from "./store.ts";
+import { BRAND, NAME, envName } from "../brand.ts";
 
 export type AgentItem = { kind: "text"; text: string } | { kind: "tool"; id: string; label: string; error?: string };
 
@@ -39,11 +40,12 @@ const SECRET_PATH =
   /(^|\/)(\.ssh|\.aws|\.gnupg|\.config\/gh|\.kube|\.docker|\.netrc|\.npmrc|\.git-credentials|\.claude\.json|Keychains)(\/|$)|(^|\/)\.env(\.|$)/;
 const READ_TOOLS = new Set(["Read", "Glob", "Grep"]);
 const WRITE_TOOLS = new Set(["Edit", "Write"]);
-const FREE_TOOLS = new Set(["WebSearch", "WebFetch", "TodoWrite", "mcp__podium__look_at_slides", "mcp__podium__check_deck"]);
+const ownTool = (name: string) => `mcp__${BRAND.mcpServer}__${name}`;
+const FREE_TOOLS = new Set(["WebSearch", "WebFetch", "TodoWrite", ownTool("look_at_slides"), ownTool("check_deck")]);
 const ERROR_CHARS = 400;
 
 export function findClaude(): string | undefined {
-  if (process.env.PODIUM_CLAUDE) return process.env.PODIUM_CLAUDE;
+  if (process.env[envName("CLAUDE")]) return process.env[envName("CLAUDE")];
   try {
     return execFileSync("which", ["claude"], { encoding: "utf8" }).trim() || undefined;
   } catch {
@@ -62,7 +64,7 @@ function userAuthEnv(): Record<string, string> {
 }
 
 export function agentEnv(): Record<string, string | undefined> {
-  const env: Record<string, string | undefined> = { ...userAuthEnv(), ...process.env, CLAUDE_AGENT_SDK_CLIENT_APP: "podium/0.1.0" };
+  const env: Record<string, string | undefined> = { ...userAuthEnv(), ...process.env, CLAUDE_AGENT_SDK_CLIENT_APP: `${BRAND.slug}/${BRAND.version}` };
   delete env.CLAUDECODE;
   delete env.CLAUDE_CODE_ENTRYPOINT;
   return env;
@@ -88,15 +90,15 @@ export function permissionFor(dir: string, toolName: string, input: Record<strin
   const deckDir = realPath(dir);
   const target = realPath(path.resolve(dir, toolPath(input)));
   if (READ_TOOLS.has(toolName)) {
-    return SECRET_PATH.test(target) ? { allow: false, message: "Podium keeps private files (keys, tokens, .env) away from the agent." } : { allow: true };
+    return SECRET_PATH.test(target) ? { allow: false, message: `${NAME} keeps private files (keys, tokens, .env) away from the agent.` } : { allow: true };
   }
   if (WRITE_TOOLS.has(toolName)) {
     const inside = target === deckDir || target.startsWith(deckDir + path.sep);
-    const ownFiles = target.includes(`${path.sep}.podium${path.sep}`);
+    const ownFiles = target.includes(`${path.sep}${BRAND.dataDir}${path.sep}`);
     if (inside && !ownFiles) return { allow: true };
     return { allow: false, message: "The agent can only change files inside this deck's folder (deck.yaml and assets/)." };
   }
-  return { allow: false, message: `Podium gives the agent Read, Edit and Write for deck.yaml and the assets folder; ${toolName} is off.` };
+  return { allow: false, message: `${NAME} gives the agent Read, Edit and Write for deck.yaml and the assets folder; ${toolName} is off.` };
 }
 
 function relative(deckDir: string, file: string) {
@@ -118,8 +120,8 @@ export function toolLabel(deckDir: string, name: string, input: Record<string, u
         .split("?")[0]
     }`;
   if (name === "TodoWrite") return "Updated its plan";
-  if (name === "mcp__podium__look_at_slides") return `Looked at slide ${(input.slides as number[] | undefined)?.join(", ") ?? ""}`;
-  if (name === "mcp__podium__check_deck") return "Checked the deck";
+  if (name === ownTool("look_at_slides")) return `Looked at slide ${(input.slides as number[] | undefined)?.join(", ") ?? ""}`;
+  if (name === ownTool("check_deck")) return "Checked the deck";
   return name;
 }
 
@@ -143,13 +145,13 @@ export class DeckAgent {
   constructor(store: DeckStore, baseUrl: () => string) {
     this.store = store;
     this.baseUrl = baseUrl;
-    this.file = path.join(store.podiumDir, "agent.json");
+    this.file = path.join(store.dataDir, "agent.json");
     this.saved = this.read();
     for (const turn of this.saved.turns) if (turn.status === "running") turn.status = "stopped";
     store.externalChange = () =>
       this.running
         ? { actor: "agent", label: `Agent: ${this.running.turn.prompt.slice(0, 80)}`, key: `turn:${this.running.turn.id}` }
-        : { actor: "file", label: "Edited deck.yaml outside Podium" };
+        : { actor: "file", label: `Edited deck.yaml outside ${NAME}` };
   }
 
   private read(): Saved {
@@ -194,7 +196,7 @@ export class DeckAgent {
   }
 
   private turnsDir() {
-    const dir = path.join(this.store.podiumDir, "turns");
+    const dir = path.join(this.store.dataDir, "turns");
     mkdirSync(dir, { recursive: true });
     return dir;
   }
@@ -241,8 +243,8 @@ export class DeckAgent {
     const store = this.store;
     const baseUrl = this.baseUrl;
     return createSdkMcpServer({
-      name: "podium",
-      version: "0.1.0",
+      name: BRAND.mcpServer,
+      version: BRAND.version,
       tools: [
         tool(
           "look_at_slides",
@@ -284,7 +286,7 @@ export class DeckAgent {
           permissionMode: "default",
           canUseTool: this.canUseTool,
           includePartialMessages: true,
-          mcpServers: { podium: this.tools() },
+          mcpServers: { [BRAND.mcpServer]: this.tools() },
           hooks: { PostToolUse: [{ matcher: "Edit|Write", hooks: [this.checkAfterEdit] }] },
           abortController: running.abort,
         },

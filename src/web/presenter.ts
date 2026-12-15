@@ -1,4 +1,5 @@
 import "./styles/present.css";
+import { SLUG, settingKey } from "../brand.ts";
 import { visibleSlides, type Deck, type Slide } from "../core/deck.ts";
 import { notesHtml } from "../core/markdown.ts";
 import { api, assetBase, deckIdFromPath, subscribe, type DeckSnapshot } from "./api.ts";
@@ -9,7 +10,7 @@ import { icon, keysTable } from "./ui.ts";
 
 type State = Extract<PresentMessage, { type: "state" }>;
 
-const NOTES_FONT = { key: "podium.notesFont", min: 14, max: 40, step: 2, initial: 22 };
+const NOTES_FONT = { key: settingKey("notesFont"), min: 14, max: 40, step: 2, initial: 22 };
 const WAIT_FOR_AUDIENCE_MS = 1200;
 const DRIFT_SLACK_S = 15;
 
@@ -123,7 +124,7 @@ class Presenter {
   }
 
   private openAudience() {
-    window.open(`/present/${encodeURIComponent(this.id)}#/1`, "podium-present");
+    window.open(`/present/${encodeURIComponent(this.id)}#/1`, `${SLUG}-present`);
     this.waiting.hidden = true;
   }
 

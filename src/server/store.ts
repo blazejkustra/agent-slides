@@ -4,9 +4,9 @@ import { newId, type Deck } from "../core/deck.ts";
 import { applyOps, assignMissingIds, type Op } from "../core/ops.ts";
 import { parseDeck, type DeckProblem } from "../core/parse.ts";
 import { History, type Actor, type RecordMeta } from "./history.ts";
+import { BRAND, NAME } from "../brand.ts";
 
 export const DECK_FILE = "deck.yaml";
-export const PODIUM_DIR = ".podium";
 
 export type DeckEvent =
   | { type: "deck"; rev: number; deck: Deck; warnings: DeckProblem[]; errors: DeckProblem[]; actor: Actor; label: string; canUndo: boolean; canRedo: boolean }
@@ -23,7 +23,7 @@ export class DeckStore {
   readonly id: string;
   readonly dir: string;
   readonly file: string;
-  readonly podiumDir: string;
+  readonly dataDir: string;
   readonly history: History;
   text = "";
   deck: Deck = { title: "", theme: "paper", slides: [] };
@@ -33,15 +33,15 @@ export class DeckStore {
   private lastActor: Actor = "file";
   private lastLabel = "Opened";
   private readonly listeners = new Set<Listener>();
-  externalChange: () => ExternalChange = () => ({ actor: "file", label: "Edited deck.yaml outside Podium" });
+  externalChange: () => ExternalChange = () => ({ actor: "file", label: `Edited deck.yaml outside ${NAME}` });
 
   constructor(id: string, dir: string) {
     this.id = id;
     this.dir = dir;
     this.file = path.join(dir, DECK_FILE);
-    this.podiumDir = path.join(dir, PODIUM_DIR);
-    mkdirSync(this.podiumDir, { recursive: true });
-    this.history = new History(this.podiumDir);
+    this.dataDir = path.join(dir, BRAND.dataDir);
+    mkdirSync(this.dataDir, { recursive: true });
+    this.history = new History(this.dataDir);
     this.load(readFileSync(this.file, "utf8"), { actor: "file", label: "Opened" });
     watchFile(this.file, { interval: WATCH_MS }, () => this.reload());
   }

@@ -1,4 +1,5 @@
 import "./styles/present.css";
+import { SLUG } from "../brand.ts";
 import { stepCount, visibleSlides, type Deck, type Slide } from "../core/deck.ts";
 import { api, assetBase, deckIdFromPath, subscribe, type DeckSnapshot } from "./api.ts";
 import { h } from "./dom.ts";
@@ -155,7 +156,7 @@ class Presentation {
       this.presenter.focus();
       return;
     }
-    this.presenter = window.open(`/presenter/${encodeURIComponent(this.id)}`, `podium-presenter-${this.id}`, "width=1280,height=800");
+    this.presenter = window.open(`/presenter/${encodeURIComponent(this.id)}`, `${SLUG}-presenter-${this.id}`, "width=1280,height=800");
   }
 
   private onKey(event: KeyboardEvent) {

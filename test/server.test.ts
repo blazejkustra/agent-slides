@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { BRAND } from "../src/brand.ts";
 import { permissionFor, toolLabel } from "../src/server/agent.ts";
 import { History } from "../src/server/history.ts";
 import { importHtmlDeck } from "../src/server/import.ts";
@@ -15,7 +16,7 @@ const stores: DeckStore[] = [];
 after(() => stores.forEach((store) => store.close()));
 
 function scratch() {
-  return mkdtempSync(path.join(os.tmpdir(), "podium-test-"));
+  return mkdtempSync(path.join(os.tmpdir(), `${BRAND.slug}-test-`));
 }
 
 function sampleStore() {
@@ -40,11 +41,11 @@ test("agent may write inside the deck, also through a symlinked path", () => {
   }
 });
 
-test("agent may not write outside the deck or into .podium", () => {
+test("agent may not write outside the deck or into its data folder", () => {
   const dir = path.join(scratch(), "deck");
   mkdirSync(dir);
   assert.equal(permissionFor(dir, "Write", { file_path: path.join(dir, "..", "other.yaml") }).allow, false);
-  assert.equal(permissionFor(dir, "Edit", { file_path: path.join(dir, ".podium", "agent.json") }).allow, false);
+  assert.equal(permissionFor(dir, "Edit", { file_path: path.join(dir, BRAND.dataDir, "agent.json") }).allow, false);
   assert.equal(permissionFor(dir, "Bash", { command: "ls" }).allow, false);
 });
 
@@ -53,7 +54,7 @@ test("agent may read widely but not secrets", () => {
   assert.equal(permissionFor(dir, "Read", { file_path: path.join(os.homedir(), "notes.md") }).allow, true);
   assert.equal(permissionFor(dir, "Read", { file_path: path.join(os.homedir(), ".ssh", "id_ed25519") }).allow, false);
   assert.equal(permissionFor(dir, "Read", { file_path: path.join(dir, ".env") }).allow, false);
-  assert.equal(permissionFor(dir, "mcp__podium__look_at_slides", {}).allow, true);
+  assert.equal(permissionFor(dir, `mcp__${BRAND.mcpServer}__look_at_slides`, {}).allow, true);
 });
 
 test("tool labels show paths relative to the deck", () => {

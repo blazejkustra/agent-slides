@@ -5,6 +5,7 @@ import { stringify } from "yaml";
 import { newId, templateSlide, type Deck } from "../core/deck.ts";
 import { parseDeck } from "../core/parse.ts";
 import { DECK_FILE, DeckStore } from "./store.ts";
+import { NAME } from "../brand.ts";
 
 export const SAMPLE_DIR = fileURLToPath(new URL("../../samples/demo", import.meta.url));
 
@@ -84,7 +85,7 @@ export class Library {
     return id;
   }
 
-  createFromSample(title = "Podium tour"): string {
+  createFromSample(title = `${NAME} tour`): string {
     const id = this.freeId(title);
     cpSync(SAMPLE_DIR, this.dirOf(id), { recursive: true });
     return id;

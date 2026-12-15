@@ -7,6 +7,7 @@ import type { Deck } from "../core/deck.ts";
 import { exportPdf } from "./export.ts";
 import { readSettings, DOMAIN } from "./settings.ts";
 import type { DeckStore } from "./store.ts";
+import { BRAND } from "../brand.ts";
 
 export const WEB_DIST = fileURLToPath(new URL("../../dist/web", import.meta.url));
 
@@ -15,7 +16,7 @@ export type ShareState = { hash: string; url?: string; publishedAt?: number; inc
 const VIEWER_FILES = ["viewer.js", "viewer.css", "fonts"];
 const ROBOTS_META = '<meta name="robots" content="noindex, nofollow">';
 
-const stateFile = (store: DeckStore) => path.join(store.podiumDir, "share.json");
+const stateFile = (store: DeckStore) => path.join(store.dataDir, "share.json");
 
 export function shareState(store: DeckStore): ShareState {
   try {
@@ -66,7 +67,7 @@ function viewerHtml(title: string) {
 }
 
 export async function buildShare(baseUrl: string, store: DeckStore, includeNotes: boolean): Promise<string> {
-  const site = path.join(store.podiumDir, "share", "site");
+  const site = path.join(store.dataDir, "share", "site");
   rmSync(site, { recursive: true, force: true });
   mkdirSync(site, { recursive: true });
   for (const name of VIEWER_FILES) cpSync(path.join(WEB_DIST, name), path.join(site, name), { recursive: true });
@@ -88,7 +89,7 @@ export async function buildShare(baseUrl: string, store: DeckStore, includeNotes
 function wranglerToml(hash: string, domain: string, accountId?: string) {
   const account = accountId ? [`account_id = "${accountId}"`] : [];
   return [
-    `name = "podium-${hash}"`,
+    `name = "${BRAND.workerPrefix}-${hash}"`,
     ...account,
     'compatibility_date = "2026-11-01"',
     "workers_dev = false",
@@ -122,7 +123,7 @@ export async function publish(baseUrl: string, store: DeckStore, includeNotes: b
   saveState(store, state);
   log("Building the shared copy");
   await buildShare(baseUrl, store, includeNotes);
-  const shareDir = path.join(store.podiumDir, "share");
+  const shareDir = path.join(store.dataDir, "share");
   writeFileSync(path.join(shareDir, "wrangler.toml"), wranglerToml(state.hash, domain, settings.cloudflareAccountId));
   log(`Publishing to ${shareUrl(state.hash, domain)}`);
   await runWrangler(shareDir, log);

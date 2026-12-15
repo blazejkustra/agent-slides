@@ -1,3 +1,4 @@
+import { NAME } from "../brand.ts";
 import type { Deck } from "../core/deck.ts";
 import type { Op } from "../core/ops.ts";
 import type { DeckProblem } from "../core/parse.ts";
@@ -39,7 +40,7 @@ export async function api<T = unknown>(url: string, body?: unknown): Promise<T> 
     body === undefined ? undefined : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) },
   );
   const reply = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) throw new Error(reply.error ?? `Podium answered ${res.status}`);
+  if (!res.ok) throw new Error(reply.error ?? `${NAME} answered ${res.status}`);
   return reply;
 }
 

@@ -3,14 +3,15 @@ import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { closeBrowser } from "./browser.ts";
-import { PodiumServer } from "./http.ts";
+import { AppServer } from "./http.ts";
 import { Library } from "./library.ts";
+import { BRAND, NAME, envName } from "../brand.ts";
 
-const HELP = `Podium: make presentations by talking to an agent.
+const HELP = `${NAME}: make presentations by talking to an agent.
 
 Usage: pnpm start [-- options]
 
-  --home <folder>   Where your decks live (default ~/Podium, or PODIUM_HOME)
+  --home <folder>   Where your decks live (default ~/${BRAND.homeFolder}, or ${envName("HOME")})
   --port <number>   Port for the local app (default 4321)
   --no-open         Don't open the browser
   --help            Show this help
@@ -34,13 +35,13 @@ async function main() {
     process.stdout.write(HELP);
     return;
   }
-  const home = path.resolve(values.home ?? process.env.PODIUM_HOME ?? path.join(os.homedir(), "Podium"));
+  const home = path.resolve(values.home ?? process.env[envName("HOME")] ?? path.join(os.homedir(), BRAND.homeFolder));
   const library = new Library(home);
-  if (!library.list().length) library.createFromSample("Podium tour");
-  const server = new PodiumServer(library);
+  if (!library.list().length) library.createFromSample();
+  const server = new AppServer(library);
   const port = await server.listen(Number(values.port ?? process.env.PORT ?? 4321));
   const url = `http://127.0.0.1:${port}/`;
-  process.stdout.write(`Podium is running at ${url}\nDecks folder: ${home}\nPress Ctrl+C to stop.\n`);
+  process.stdout.write(`${NAME} is running at ${url}\nDecks folder: ${home}\nPress Ctrl+C to stop.\n`);
   if (!values["no-open"] && !process.env.CI) openBrowser(url);
   const shutdown = async () => {
     server.close();

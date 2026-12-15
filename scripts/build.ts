@@ -2,6 +2,7 @@ import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as esbuild from "esbuild";
+import { NAME } from "../src/brand.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.join(root, "dist", "web");
@@ -16,8 +17,8 @@ const FONTS = [
 ];
 
 const PAGES = [
-  { file: "home.html", title: "Podium", name: "home", body: "" },
-  { file: "editor.html", title: "Podium", name: "editor", body: "" },
+  { file: "home.html", title: NAME, name: "home", body: "" },
+  { file: "editor.html", title: NAME, name: "editor", body: "" },
   { file: "present.html", title: "Presenting", name: "present", body: "present" },
   { file: "presenter.html", title: "Presenter", name: "presenter", body: "presenter" },
   { file: "print.html", title: "Print", name: "print", body: "print" },

@@ -10,6 +10,7 @@ import type { Library } from "./library.ts";
 import { readSettings, writeSettings } from "./settings.ts";
 import { buildShare, publish, shareState, WEB_DIST } from "./share.ts";
 import type { DeckEvent, DeckStore } from "./store.ts";
+import { BRAND, NAME } from "../brand.ts";
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -113,7 +114,7 @@ function labelFor(store: DeckStore, ops: Op[]): string {
   return number > 0 && first.op !== "insertSlide" ? `${base} on slide ${number}` : base;
 }
 
-export class PodiumServer {
+export class AppServer {
   private readonly library: Library;
   private readonly agents = new Map<string, DeckAgent>();
   private readonly routes: Route[] = [];
@@ -181,7 +182,7 @@ export class PodiumServer {
 
   private async handle(req: http.IncomingMessage, res: http.ServerResponse) {
     try {
-      if (!this.trusted(req)) throw new HttpError(403, "Podium only answers on its own local address");
+      if (!this.trusted(req)) throw new HttpError(403, `${NAME} only answers on its own local address`);
       const url = new URL(req.url ?? "/", this.baseUrl);
       const route = this.routes.find((r) => r.method === req.method && r.pattern.test(url.pathname));
       if (!route) throw new HttpError(404, "Not found");
@@ -214,12 +215,12 @@ export class PodiumServer {
     this.on("GET", "/static/*", (req, res) => sendFile(req, res, within(WEB_DIST, req.params[0])));
     this.on("GET", "/decks/:id/*", (req, res) => {
       const store = this.store(req.params[0]);
-      if (req.params[1].split("/")[0] === ".podium") throw new HttpError(403, "Private");
+      if (req.params[1].split("/")[0] === BRAND.dataDir) throw new HttpError(403, "Private");
       sendFile(req, res, within(store.dir, req.params[1]));
     });
     this.on("GET", "/shared/:id/*", (req, res) => {
       const store = this.store(req.params[0]);
-      sendFile(req, res, within(path.join(store.podiumDir, "share", "site"), req.params[1] || "index.html"));
+      sendFile(req, res, within(path.join(store.dataDir, "share", "site"), req.params[1] || "index.html"));
     });
 
     this.on("GET", "/api/decks", (_req, res) => sendJson(res, 200, { home: this.library.home, decks: this.library.list() }));

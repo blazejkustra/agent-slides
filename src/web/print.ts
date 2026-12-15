@@ -70,10 +70,10 @@ async function start() {
   }
   await mediaReady(document);
   await seekVideos();
-  (window as unknown as { podiumReady: boolean }).podiumReady = true;
+  (window as unknown as { slidesReady: boolean }).slidesReady = true;
 }
 
 start().catch((error: unknown) => {
   document.body.textContent = (error as Error).message;
-  (window as unknown as { podiumReady: boolean }).podiumReady = true;
+  (window as unknown as { slidesReady: boolean }).slidesReady = true;
 });

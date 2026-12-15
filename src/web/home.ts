@@ -1,4 +1,5 @@
 import "./styles/app.css";
+import { NAME, settingKey } from "../brand.ts";
 import type { Deck } from "../core/deck.ts";
 import { api, assetBase } from "./api.ts";
 import { applyAppearance, h, readSetting, writeSetting } from "./dom.ts";
@@ -57,7 +58,7 @@ function newDeckDialog(close: () => void) {
     h("h2", {}, "New deck"),
     h("p", {}, "Give it a working title. You can ask the agent to write the first slides once it's open."),
     h("label", { class: "row" }, "Title", title),
-    h("label", { class: "check", for: "from-sample" }, sample, "Start from a copy of the Podium tour"),
+    h("label", { class: "check", for: "from-sample" }, sample, `Start from a copy of the ${NAME} tour`),
     h(
       "div",
       { class: "actions" },
@@ -85,7 +86,7 @@ function importDialog(close: () => void) {
     h(
       "p",
       {},
-      'Podium reads each <section> as a slide: its heading, list items, first image or video, and the speaker notes in <aside class="notes">. Styling and custom animation stay behind; ask the agent to rebuild what you miss.',
+      `${NAME} reads each <section> as a slide: its heading, list items, first image or video, and the speaker notes in <aside class="notes">. Styling and custom animation stay behind; ask the agent to rebuild what you miss.`,
     ),
     h("label", { class: "row" }, "Path to the deck's HTML file or folder", file),
     h("div", { class: "actions" }, h("button", { class: "btn", onclick: close }, "Cancel"), h("button", { class: "btn primary", onclick: run }, "Import")),
@@ -93,7 +94,7 @@ function importDialog(close: () => void) {
 }
 
 function showWelcome() {
-  openDialog(welcomeDialog, () => writeSetting("podium.welcomed", "1"));
+  openDialog(welcomeDialog, () => writeSetting(settingKey("welcomed"), "1"));
 }
 
 async function start() {
@@ -107,7 +108,7 @@ async function start() {
       h(
         "header",
         { class: "home-head" },
-        h("div", {}, h("h1", {}, "Podium"), h("p", {}, "Presentations you build by talking to an agent.")),
+        h("div", {}, h("h1", {}, NAME), h("p", {}, "Presentations you build by talking to an agent.")),
         h(
           "div",
           { class: "home-actions" },
@@ -120,7 +121,7 @@ async function start() {
       h("p", { class: "home-foot" }, "Decks live in ", h("code", {}, home), ". Each one is a folder you can open in any editor or keep in git."),
     ),
   );
-  if (!readSetting("podium.welcomed")) showWelcome();
+  if (!readSetting(settingKey("welcomed"))) showWelcome();
 }
 
 start().catch((error: unknown) => toast((error as Error).message, "error", 10_000));

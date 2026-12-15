@@ -1,3 +1,4 @@
+import { SLUG } from "../brand.ts";
 export type MediaSnapshot = { paused: boolean; time: number };
 
 export type PresentMessage =
@@ -7,7 +8,7 @@ export type PresentMessage =
   | { type: "hello" };
 
 export function presentChannel(deckId: string) {
-  const channel = new BroadcastChannel(`podium:${deckId}`);
+  const channel = new BroadcastChannel(`${SLUG}:${deckId}`);
   return {
     post: (message: PresentMessage) => channel.postMessage(message),
     listen: (handler: (message: PresentMessage) => void) => channel.addEventListener("message", (event) => handler(event.data as PresentMessage)),

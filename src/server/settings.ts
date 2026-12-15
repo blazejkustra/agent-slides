@@ -1,10 +1,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { BRAND, envName } from "../brand.ts";
 
 export type Settings = { shareDomain?: string; cloudflareAccountId?: string };
 
-const settingsFile = () => path.join(process.env.PODIUM_CONFIG_DIR ?? path.join(os.homedir(), ".podium"), "settings.json");
+const settingsFile = () => path.join(process.env[envName("CONFIG_DIR")] ?? path.join(os.homedir(), BRAND.configDir), "settings.json");
 
 export function readSettings(): Settings {
   let stored: Settings = {};
@@ -12,7 +13,7 @@ export function readSettings(): Settings {
     stored = JSON.parse(readFileSync(settingsFile(), "utf8")) as Settings;
   } catch {}
   return {
-    shareDomain: process.env.PODIUM_SHARE_DOMAIN || stored.shareDomain,
+    shareDomain: process.env[envName("SHARE_DOMAIN")] || stored.shareDomain,
     cloudflareAccountId: process.env.CLOUDFLARE_ACCOUNT_ID || stored.cloudflareAccountId,
   };
 }

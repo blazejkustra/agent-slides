@@ -1,3 +1,5 @@
+import { settingKey } from "../brand.ts";
+
 type Attrs = Record<string, string | number | boolean | undefined | ((event: never) => void)>;
 type Child = Node | string | false | null | undefined;
 
@@ -60,7 +62,7 @@ export function writeSetting(key: string, value: string) {
 }
 
 export function applyAppearance() {
-  const choice = readSetting("podium.appearance");
+  const choice = readSetting(settingKey("appearance"));
   if (choice === "light" || choice === "dark") document.documentElement.dataset.theme = choice;
   else delete document.documentElement.dataset.theme;
 }

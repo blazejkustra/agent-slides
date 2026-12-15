@@ -3,4 +3,9 @@ dist/
 test-output/
 .podium/
 .wrangler/
+.dev.vars*
+.env
+.env.*
+*.p8
+*.pem
 .DS_Store

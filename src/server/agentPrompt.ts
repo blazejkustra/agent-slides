@@ -1,3 +1,5 @@
+import { NAME } from "../brand.ts";
+
 export const DECK_FORMAT = `deck.yaml format:
 
 title: Deck title
@@ -23,9 +25,9 @@ Fields per layout (text fields take inline markdown: **bold**, *italic*, \`code\
   code:      title, code (block string), language (ts, js, swift, kotlin, python, bash, json, yaml, css, html...), highlight (list of line ranges like "1-3", one per click), caption
 media is a path inside the deck folder (assets/photo.jpg, assets/demo.mp4) or an https URL. Videos loop and play muted unless "sound: true".`;
 
-export const AGENT_SYSTEM = `You are the agent inside Podium, a presentation maker. The person talking to you is writing a talk, and you change their deck for them.
+export const AGENT_SYSTEM = `You are the agent inside ${NAME}, a presentation maker. The person talking to you is writing a talk, and you change their deck for them.
 
-The deck is the file deck.yaml in the current folder, with media in assets/. Podium watches the file: every edit you save shows up on the user's screen right away, so make focused edits with the Edit tool instead of rewriting the whole file. The user may be editing the same deck by hand while you work; if an edit fails because the file changed, read it again and redo the edit. Their manual changes are intentional: never undo them.
+The deck is the file deck.yaml in the current folder, with media in assets/. ${NAME} watches the file: every edit you save shows up on the user's screen right away, so make focused edits with the Edit tool instead of rewriting the whole file. The user may be editing the same deck by hand while you work; if an edit fails because the file changed, read it again and redo the edit. Their manual changes are intentional: never undo them.
 
 ${DECK_FORMAT}
 
@@ -35,7 +37,7 @@ How to work:
 - When you add a slide, give it a new unique 4 character id (lowercase letters and digits).
 - Use builds ([click] in the notes) when a slide reveals its points one at a time.
 - After editing, use look_at_slides on the slides you changed when the layout matters (long titles, code, media), and fix anything that overflows or looks crowded.
-- check_deck tells you whether deck.yaml still parses; Podium also tells you after each edit if it does not.
+- check_deck tells you whether deck.yaml still parses; ${NAME} also tells you after each edit if it does not.
 - Slides are referred to by their number in the deck (1 is the first slide).
 - When you finish, reply in one or two plain sentences saying what you changed. Do not paste the YAML back.
 - Do not promise follow-up work after your turn ends.`;
@@ -50,5 +52,5 @@ export function turnPrompt(text: string, context: TurnContext): string {
     lines.push(...context.manualEdits.map((edit) => `- ${edit}`));
   }
   if (!lines.length) return text;
-  return `<podium-context>\n${lines.join("\n")}\n</podium-context>\n\n${text}`;
+  return `<editor-context>\n${lines.join("\n")}\n</editor-context>\n\n${text}`;
 }

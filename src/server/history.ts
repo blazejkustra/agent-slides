@@ -16,8 +16,8 @@ export class History {
   private readonly dir: string;
   private index: Index;
 
-  constructor(podiumDir: string) {
-    this.dir = path.join(podiumDir, "history");
+  constructor(dataDir: string) {
+    this.dir = path.join(dataDir, "history");
     mkdirSync(this.dir, { recursive: true });
     this.index = this.readIndex();
   }
