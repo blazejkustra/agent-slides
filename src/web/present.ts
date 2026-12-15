@@ -43,7 +43,17 @@ class Presentation {
   }
 
   private hint() {
-    const el = h("div", { class: "present-hint" }, "Press ", h("kbd", {}, "F"), " for fullscreen, ", h("kbd", {}, "S"), " for speaker notes, ", h("kbd", {}, "?"), " for all keys");
+    const el = h(
+      "div",
+      { class: "present-hint" },
+      "Press ",
+      h("kbd", {}, "F"),
+      " for fullscreen, ",
+      h("kbd", {}, "S"),
+      " for speaker notes, ",
+      h("kbd", {}, "?"),
+      " for all keys",
+    );
     setTimeout(() => el.classList.add("is-gone"), 5000);
     return el;
   }
@@ -234,10 +244,14 @@ class Presentation {
     this.channel.listen((message) => this.onMessage(message));
     addEventListener("keydown", (event) => this.onKey(event));
     this.host.addEventListener("click", (event) => this.onClick(event));
-    addEventListener("touchstart", (event) => {
-      const touch = event.touches[0];
-      this.touchStart = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
-    }, { passive: true });
+    addEventListener(
+      "touchstart",
+      (event) => {
+        const touch = event.touches[0];
+        this.touchStart = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
+      },
+      { passive: true },
+    );
     addEventListener("touchend", (event) => this.onTouchEnd(event), { passive: false });
     addEventListener("hashchange", () => {
       const [number, step] = this.readHash();

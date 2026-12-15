@@ -1,13 +1,10 @@
 {
   "name": "podium",
   "version": "0.1.0",
-  "description": "Podium, an open-source presentation maker you guide with an AI agent.",
   "private": true,
-  "type": "module",
+  "description": "Podium, an open-source presentation maker you guide with an AI agent.",
   "license": "MIT",
-  "engines": {
-    "node": ">=24"
-  },
+  "type": "module",
   "scripts": {
     "start": "node scripts/build.ts && node src/server/main.ts",
     "dev": "node scripts/build.ts --watch & node --watch src/server/main.ts",
@@ -37,5 +34,8 @@
     "oxlint": "1.89.0",
     "playwright": "^1.66.0",
     "typescript": "7.0.2"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

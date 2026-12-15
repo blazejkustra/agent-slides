@@ -187,7 +187,8 @@ class Presenter {
       return;
     }
     const drift = elapsed - this.plannedStart(this.state.index);
-    this.drift.textContent = drift > DRIFT_SLACK_S ? `${formatClock(drift)} behind plan` : drift < -DRIFT_SLACK_S ? `${formatClock(-drift)} ahead of plan` : "On time";
+    this.drift.textContent =
+      drift > DRIFT_SLACK_S ? `${formatClock(drift)} behind plan` : drift < -DRIFT_SLACK_S ? `${formatClock(-drift)} ahead of plan` : "On time";
     this.drift.dataset.tone = drift > DRIFT_SLACK_S ? "behind" : "fine";
   }
 

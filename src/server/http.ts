@@ -240,7 +240,14 @@ export class PodiumServer {
     });
     this.on("GET", "/api/decks/:id", (req, res) => {
       const store = this.store(req.params[0]);
-      sendJson(res, 200, { id: store.id, dir: store.dir, ...store.snapshot(), agent: this.agent(store.id).state(), share: shareState(store), settings: readSettings() });
+      sendJson(res, 200, {
+        id: store.id,
+        dir: store.dir,
+        ...store.snapshot(),
+        agent: this.agent(store.id).state(),
+        share: shareState(store),
+        settings: readSettings(),
+      });
     });
     this.on("GET", "/api/decks/:id/events", (req, res) => this.subscribe(req, res));
     this.on("POST", "/api/decks/:id/ops", async (req, res) => {
@@ -315,7 +322,11 @@ export class PodiumServer {
     this.on("POST", "/api/settings", async (req, res) => {
       const body = await readJson<{ shareDomain?: string; cloudflareAccountId?: string }>(req);
       try {
-        sendJson(res, 200, writeSettings({ shareDomain: body.shareDomain?.trim() || undefined, cloudflareAccountId: body.cloudflareAccountId?.trim() || undefined }));
+        sendJson(
+          res,
+          200,
+          writeSettings({ shareDomain: body.shareDomain?.trim() || undefined, cloudflareAccountId: body.cloudflareAccountId?.trim() || undefined }),
+        );
       } catch (error) {
         throw new HttpError(400, (error as Error).message);
       }

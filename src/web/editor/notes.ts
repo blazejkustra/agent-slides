@@ -11,7 +11,9 @@ export class NotesPane {
   private readonly stats: HTMLElement;
   private readonly planned: HTMLInputElement;
   private slideId = "";
-  private readonly save = debounce(SAVE_MS, (slideId: string, notes: string) => this.ctx.send([{ op: "set", slide: slideId, path: ["notes"], value: notes }], `${slideId}:notes`));
+  private readonly save = debounce(SAVE_MS, (slideId: string, notes: string) =>
+    this.ctx.send([{ op: "set", slide: slideId, path: ["notes"], value: notes }], `${slideId}:notes`),
+  );
 
   constructor(ctx: EditorContext) {
     this.ctx = ctx;
@@ -26,7 +28,14 @@ export class NotesPane {
     this.el = h(
       "section",
       { class: "notes-pane" },
-      h("header", {}, h("h2", {}, "Speaker notes"), this.stats, h("span", { class: "spacer" }), h("label", { class: "planned-label" }, "Planned", this.planned, "s")),
+      h(
+        "header",
+        {},
+        h("h2", {}, "Speaker notes"),
+        this.stats,
+        h("span", { class: "spacer" }),
+        h("label", { class: "planned-label" }, "Planned", this.planned, "s"),
+      ),
       this.textarea,
     );
     this.textarea.addEventListener("input", () => {

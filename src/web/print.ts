@@ -3,7 +3,7 @@ import { visibleSlides, type Deck, type Slide } from "../core/deck.ts";
 import { notesHtml } from "../core/markdown.ts";
 import { api, assetBase, deckIdFromPath, type DeckSnapshot } from "./api.ts";
 import { h } from "./dom.ts";
-import { fitText, fitToBox, mediaReady, renderFinal } from "./render.ts";
+import { SLIDE_H, SLIDE_W, fitText, mediaReady, renderFinal } from "./render.ts";
 
 type Kind = "slides" | "handout" | "picture";
 
@@ -31,6 +31,10 @@ function pages(kind: Kind, deck: Deck, base: string, pictureNumber: number): HTM
   const slides = visibleSlides(deck);
   if (kind === "handout") return slides.map((slide, i) => handoutPage(slide, deck, base, i, slides.length));
   return slides.map((slide) => h("section", { class: "print-page slides" }, slideHost(slide, deck, base, "page-slide")));
+}
+
+function zoomToBox(host: HTMLElement, el: HTMLElement) {
+  el.style.zoom = String(Math.min(host.clientWidth / SLIDE_W, host.clientHeight / SLIDE_H));
 }
 
 async function seekVideos() {
@@ -61,7 +65,7 @@ async function start() {
   for (const host of document.querySelectorAll<HTMLElement>(".slide-host")) {
     const el = host.querySelector<HTMLElement>(".pd-slide");
     if (!el) continue;
-    fitToBox(host, el);
+    zoomToBox(host, el);
     fitText(el);
   }
   await mediaReady(document);

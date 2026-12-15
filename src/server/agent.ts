@@ -35,7 +35,8 @@ export const AGENT_MODELS = [
   { id: "claude-haiku-5-5", name: "Haiku 5.5" },
 ];
 
-const SECRET_PATH = /(^|\/)(\.ssh|\.aws|\.gnupg|\.config\/gh|\.kube|\.docker|\.netrc|\.npmrc|\.git-credentials|\.claude\.json|Keychains)(\/|$)|(^|\/)\.env(\.|$)/;
+const SECRET_PATH =
+  /(^|\/)(\.ssh|\.aws|\.gnupg|\.config\/gh|\.kube|\.docker|\.netrc|\.npmrc|\.git-credentials|\.claude\.json|Keychains)(\/|$)|(^|\/)\.env(\.|$)/;
 const READ_TOOLS = new Set(["Read", "Glob", "Grep"]);
 const WRITE_TOOLS = new Set(["Edit", "Write"]);
 const FREE_TOOLS = new Set(["WebSearch", "WebFetch", "TodoWrite", "mcp__podium__look_at_slides", "mcp__podium__check_deck"]);
@@ -100,7 +101,12 @@ export function toolLabel(deckDir: string, name: string, input: Record<string, u
   if (name === "Write") return `Wrote ${file()}`;
   if (name === "Glob" || name === "Grep") return "Searched the files";
   if (name === "WebSearch") return `Searched the web for "${String(input.query ?? "")}"`;
-  if (name === "WebFetch") return `Read ${String(input.url ?? "").replace(/^https?:\/\/(www\.)?/, "").split("?")[0]}`;
+  if (name === "WebFetch")
+    return `Read ${
+      String(input.url ?? "")
+        .replace(/^https?:\/\/(www\.)?/, "")
+        .split("?")[0]
+    }`;
   if (name === "TodoWrite") return "Updated its plan";
   if (name === "mcp__podium__look_at_slides") return `Looked at slide ${(input.slides as number[] | undefined)?.join(", ") ?? ""}`;
   if (name === "mcp__podium__check_deck") return "Checked the deck";
@@ -111,7 +117,10 @@ function toolResultError(content: unknown): string {
   const text = Array.isArray(content)
     ? content.map((part) => (part && typeof part === "object" && "text" in part ? String(part.text) : "")).join(" ")
     : String(content ?? "");
-  return text.replace(/<\/?tool_use_error>/g, "").trim().slice(0, ERROR_CHARS);
+  return text
+    .replace(/<\/?tool_use_error>/g, "")
+    .trim()
+    .slice(0, ERROR_CHARS);
 }
 
 export class DeckAgent {
@@ -225,13 +234,18 @@ export class DeckAgent {
       name: "podium",
       version: "0.1.0",
       tools: [
-        tool("look_at_slides", "Render slides as images, exactly as the audience will see them (all builds shown). Slide numbers start at 1.", { slides: z.array(z.number().int().min(1)).min(1).max(6) }, async ({ slides }) => {
-          store.reload();
-          const valid = slides.filter((n) => n <= store.deck.slides.length);
-          if (!valid.length) return { content: [{ type: "text", text: `The deck has ${store.deck.slides.length} slides.` }], isError: true };
-          const pictures = await slidePictures(baseUrl(), store, valid);
-          return { content: pictures.map((png) => ({ type: "image" as const, data: png.toString("base64"), mimeType: "image/png" })) };
-        }),
+        tool(
+          "look_at_slides",
+          "Render slides as images, exactly as the audience will see them (all builds shown). Slide numbers start at 1.",
+          { slides: z.array(z.number().int().min(1)).min(1).max(6) },
+          async ({ slides }) => {
+            store.reload();
+            const valid = slides.filter((n) => n <= store.deck.slides.length);
+            if (!valid.length) return { content: [{ type: "text", text: `The deck has ${store.deck.slides.length} slides.` }], isError: true };
+            const pictures = await slidePictures(baseUrl(), store, valid);
+            return { content: pictures.map((png) => ({ type: "image" as const, data: png.toString("base64"), mimeType: "image/png" })) };
+          },
+        ),
         tool("check_deck", "Check that deck.yaml parses and list any problems.", {}, async () => {
           const result = parseDeck(readFileSync(store.file, "utf8"));
           if (!result.ok) return { content: [{ type: "text", text: result.errors.map((e) => `line ${e.line ?? "?"}: ${e.message}`).join("\n") }] };
@@ -300,7 +314,8 @@ export class DeckAgent {
     if (message.type === "assistant") {
       if (message.error) turn.error = `Claude Code reported: ${message.error.replace(/_/g, " ")}`;
       for (const block of message.message.content) {
-        if (block.type === "tool_use") turn.items.push({ kind: "tool", id: block.id, label: toolLabel(this.store.dir, block.name, block.input as Record<string, unknown>) });
+        if (block.type === "tool_use")
+          turn.items.push({ kind: "tool", id: block.id, label: toolLabel(this.store.dir, block.name, block.input as Record<string, unknown>) });
         if (block.type === "text" && !running.streamed.has(message.message.id)) turn.items.push({ kind: "text", text: block.text });
       }
       running.liveText = undefined;

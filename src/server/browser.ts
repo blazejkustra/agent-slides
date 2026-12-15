@@ -1,6 +1,7 @@
 import { chromium, type Browser, type Page } from "playwright-core";
 
-const NO_BROWSER = "Podium needs Google Chrome (or Chromium) to export PDFs and let the agent look at slides. Install Chrome, or run: npx playwright install chromium";
+const NO_BROWSER =
+  "Podium needs Google Chrome (or Chromium) to export PDFs and let the agent look at slides. Install Chrome, or run: npx playwright install chromium";
 
 let launching: Promise<Browser> | undefined;
 

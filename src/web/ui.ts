@@ -12,7 +12,8 @@ const ICON_PATHS: Record<string, string> = {
   trash: "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6",
   copy: "M8 8h12v12H8zM4 16V4h12",
   eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
-  eyeOff: "M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2",
+  eyeOff:
+    "M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2",
   image: "M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01",
   send: "M5 12h14M13 6l6 6-6 6",
   stop: "M7 7h10v10H7z",
@@ -124,7 +125,10 @@ export function keysTable(rows: [string, string][]) {
 
 const WELCOME_STEPS: [string, string][] = [
   ["Create a deck", "On the home page, start a blank deck or a copy of the tour. Each deck is a folder with a deck.yaml file."],
-  ["Talk to the agent", "Use the panel on the right: \"tighten slide 4\", \"move the numbers into the notes\", \"add a slide about pricing\". Changes appear live, and every turn can be undone."],
+  [
+    "Talk to the agent",
+    'Use the panel on the right: "tighten slide 4", "move the numbers into the notes", "add a slide about pricing". Changes appear live, and every turn can be undone.',
+  ],
   ["Edit by hand", "Click any text on the slide to edit it. Speaker notes sit right under the slide, so you can change both at once."],
   ["Present", "Press Present, then F for fullscreen and S for the presenter window with notes, next slide and timer. ? shows every key."],
   ["Export a PDF", "Export gives you the slides, or a handout with the notes under each slide."],

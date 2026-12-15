@@ -60,8 +60,19 @@ class Viewer {
     return h(
       "header",
       { class: "viewer-head" },
-      h("div", { class: "viewer-title" }, h("h1", {}, deck.title), h("p", {}, [deck.author, `Updated ${new Date(publishedAt).toLocaleDateString([], { dateStyle: "medium" })}`].filter(Boolean).join(" · "))),
-      h("div", { class: "viewer-actions" }, toggle, this.hasNotes ? notes : null, pdf ? h("a", { class: "btn quiet", href: pdf, download: "" }, icon("download"), "PDF") : null),
+      h(
+        "div",
+        { class: "viewer-title" },
+        h("h1", {}, deck.title),
+        h("p", {}, [deck.author, `Updated ${new Date(publishedAt).toLocaleDateString([], { dateStyle: "medium" })}`].filter(Boolean).join(" · ")),
+      ),
+      h(
+        "div",
+        { class: "viewer-actions" },
+        toggle,
+        this.hasNotes ? notes : null,
+        pdf ? h("a", { class: "btn quiet", href: pdf, download: "" }, icon("download"), "PDF") : null,
+      ),
     );
   }
 
@@ -91,7 +102,13 @@ class Viewer {
     if (this.mode === "list") {
       this.body.replaceChildren(
         ...deck.slides.map((slide, i) =>
-          h("article", { class: "viewer-item", id: `slide-${i + 1}` }, h("span", { class: "viewer-number" }, String(i + 1)), slideView(slide, deck, false), this.showNotes ? notesBlock(slide) : null),
+          h(
+            "article",
+            { class: "viewer-item", id: `slide-${i + 1}` },
+            h("span", { class: "viewer-number" }, String(i + 1)),
+            slideView(slide, deck, false),
+            this.showNotes ? notesBlock(slide) : null,
+          ),
         ),
       );
       return;
@@ -105,7 +122,11 @@ class Viewer {
         { class: "viewer-nav" },
         h("button", { class: "btn", disabled: this.index === 0, onclick: () => this.go(this.index - 1), "aria-label": "Previous slide" }, icon("left")),
         h("span", {}, `${this.index + 1} / ${deck.slides.length}`),
-        h("button", { class: "btn", disabled: this.index === deck.slides.length - 1, onclick: () => this.go(this.index + 1), "aria-label": "Next slide" }, icon("right")),
+        h(
+          "button",
+          { class: "btn", disabled: this.index === deck.slides.length - 1, onclick: () => this.go(this.index + 1), "aria-label": "Next slide" },
+          icon("right"),
+        ),
       ),
     );
     const notes = this.showNotes ? notesBlock(slide) : null;

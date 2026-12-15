@@ -27,7 +27,11 @@ function deckRow(deck: Summary) {
       "div",
       { class: "home-deck-text" },
       h("b", {}, deck.title),
-      h("span", {}, deck.error ? `deck.yaml has an error: ${deck.error}` : `${deck.slides} slide${deck.slides === 1 ? "" : "s"}, edited ${when(deck.modified)}`),
+      h(
+        "span",
+        {},
+        deck.error ? `deck.yaml has an error: ${deck.error}` : `${deck.slides} slide${deck.slides === 1 ? "" : "s"}, edited ${when(deck.modified)}`,
+      ),
       h("code", {}, deck.id),
     ),
   );
@@ -54,7 +58,12 @@ function newDeckDialog(close: () => void) {
     h("p", {}, "Give it a working title. You can ask the agent to write the first slides once it's open."),
     h("label", { class: "row" }, "Title", title),
     h("label", { class: "check", for: "from-sample" }, sample, "Start from a copy of the Podium tour"),
-    h("div", { class: "actions" }, h("button", { class: "btn", onclick: close }, "Cancel"), h("button", { class: "btn primary", onclick: create }, "Create deck")),
+    h(
+      "div",
+      { class: "actions" },
+      h("button", { class: "btn", onclick: close }, "Cancel"),
+      h("button", { class: "btn primary", onclick: create }, "Create deck"),
+    ),
   );
 }
 
@@ -73,7 +82,11 @@ function importDialog(close: () => void) {
     "div",
     {},
     h("h2", {}, "Import an HTML deck"),
-    h("p", {}, "Podium reads each <section> as a slide: its heading, list items, first image or video, and the speaker notes in <aside class=\"notes\">. Styling and custom animation stay behind; ask the agent to rebuild what you miss."),
+    h(
+      "p",
+      {},
+      'Podium reads each <section> as a slide: its heading, list items, first image or video, and the speaker notes in <aside class="notes">. Styling and custom animation stay behind; ask the agent to rebuild what you miss.',
+    ),
     h("label", { class: "row" }, "Path to the deck's HTML file or folder", file),
     h("div", { class: "actions" }, h("button", { class: "btn", onclick: close }, "Cancel"), h("button", { class: "btn primary", onclick: run }, "Import")),
   );

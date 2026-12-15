@@ -34,7 +34,10 @@ export type DeckInfo = DeckSnapshot & { id: string; dir: string; agent: AgentSta
 export type ServerEvent = DeckSnapshot | AgentState | { type: "share"; line: string };
 
 export async function api<T = unknown>(url: string, body?: unknown): Promise<T> {
-  const res = await fetch(url, body === undefined ? undefined : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const res = await fetch(
+    url,
+    body === undefined ? undefined : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) },
+  );
   const reply = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) throw new Error(reply.error ?? `Podium answered ${res.status}`);
   return reply;

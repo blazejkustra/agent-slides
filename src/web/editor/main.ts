@@ -20,7 +20,10 @@ function isTyping(target: EventTarget | null) {
 
 function presentUrl(ctx: EditorContext, fromHere: boolean) {
   const visible = ctx.deck.slides.filter((slide) => !slide.hidden);
-  const position = Math.max(0, visible.findIndex((slide) => slide.id === ctx.currentId));
+  const position = Math.max(
+    0,
+    visible.findIndex((slide) => slide.id === ctx.currentId),
+  );
   return `/present/${encodeURIComponent(ctx.id)}#/${fromHere ? position + 1 : 1}`;
 }
 
@@ -100,7 +103,8 @@ function errorBanner(ctx: EditorContext) {
   const render = () => {
     const problem = ctx.snapshot.errors[0];
     banner.hidden = !problem;
-    if (problem) banner.textContent = `deck.yaml has an error${problem.line ? ` on line ${problem.line}` : ""}: ${problem.message}. Showing the last version that worked; fix the file or press Undo.`;
+    if (problem)
+      banner.textContent = `deck.yaml has an error${problem.line ? ` on line ${problem.line}` : ""}: ${problem.message}. Showing the last version that worked; fix the file or press Undo.`;
   };
   ctx.on("deck", render);
   render();

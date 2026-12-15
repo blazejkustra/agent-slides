@@ -3,9 +3,7 @@ import { LAYOUTS, THEMES, type Deck, type Layout, type Slide, type Theme } from 
 
 export type DeckProblem = { message: string; line?: number };
 
-export type ParseResult =
-  | { ok: true; deck: Deck; doc: Document; warnings: DeckProblem[]; missingIds: number[] }
-  | { ok: false; errors: DeckProblem[] };
+export type ParseResult = { ok: true; deck: Deck; doc: Document; warnings: DeckProblem[]; missingIds: number[] } | { ok: false; errors: DeckProblem[] };
 
 const STRING_FIELDS = ["title", "subtitle", "text", "author", "number", "label", "media", "caption", "code", "language", "notes"] as const;
 

@@ -58,7 +58,15 @@ function textField(tag: "h1" | "h2" | "p" | "div", cls: string, field: string, v
 }
 
 function placeholderFor(field: string) {
-  const names: Record<string, string> = { title: "Title", subtitle: "Subtitle", text: "Text", author: "Who said it", number: "42", label: "What it means", caption: "Caption" };
+  const names: Record<string, string> = {
+    title: "Title",
+    subtitle: "Subtitle",
+    text: "Text",
+    author: "Who said it",
+    number: "42",
+    label: "What it means",
+    caption: "Caption",
+  };
   return names[field] ?? field;
 }
 
@@ -174,7 +182,7 @@ export function renderSlide(slide: Slide, deck: Deck, options: RenderOptions): H
 export function renderFinal(slide: Slide, deck: Deck, options: RenderOptions): HTMLElement {
   const el = renderSlide(slide, deck, options);
   el.classList.add("no-motion");
-  applyStep(el, stepCount(slide));
+  applyStep(el, slide.layout === "code" ? 0 : stepCount(slide));
   return el;
 }
 
@@ -184,7 +192,8 @@ export function applyStep(el: HTMLElement, step: number) {
   if (code) {
     const active = el.classList.contains("layout-code") && step > 0 && step <= Number(el.dataset.steps);
     code.classList.toggle("is-highlighting", active);
-    for (const line of code.querySelectorAll<HTMLElement>(".pd-line")) line.classList.toggle("hl", active && (line.dataset.hl ?? "").split(" ").includes(String(step)));
+    for (const line of code.querySelectorAll<HTMLElement>(".pd-line"))
+      line.classList.toggle("hl", active && (line.dataset.hl ?? "").split(" ").includes(String(step)));
   }
 }
 

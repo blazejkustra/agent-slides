@@ -94,7 +94,10 @@ test("reverting a turn keeps edits the user made afterwards", () => {
   assert.equal(slide("quote")?.text, "User rewrote it");
   assert.equal(slide("agnt"), undefined);
   assert.equal(slide("keys")?.title, "Keys worth remembering");
-  assert.deepEqual(reverted.slides.map((s) => s.id), before.slides.map((s) => s.id));
+  assert.deepEqual(
+    reverted.slides.map((s) => s.id),
+    before.slides.map((s) => s.id),
+  );
 });
 
 test("build steps follow the layout", () => {

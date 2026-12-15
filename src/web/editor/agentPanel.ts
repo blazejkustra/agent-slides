@@ -19,7 +19,13 @@ function paragraphs(text: string) {
 
 function itemView(item: AgentItem) {
   if (item.kind === "text") return item.text.trim() ? h("div", { class: "agent-text", html: paragraphs(item.text) }) : null;
-  return h("div", { class: `agent-step${item.error ? " has-error" : ""}` }, h("span", { class: "dot" }), h("span", {}, item.label), item.error ? h("small", {}, item.error) : null);
+  return h(
+    "div",
+    { class: `agent-step${item.error ? " has-error" : ""}` },
+    h("span", { class: "dot" }),
+    h("span", {}, item.label),
+    item.error ? h("small", {}, item.error) : null,
+  );
 }
 
 export class AgentPanel {
@@ -33,7 +39,12 @@ export class AgentPanel {
   constructor(ctx: EditorContext) {
     this.ctx = ctx;
     this.log = h("div", { class: "agent-log", "aria-live": "polite" });
-    this.input = h("textarea", { class: "agent-input", rows: "3", placeholder: "Ask for a change. Enter sends, Shift+Enter adds a line.", "aria-label": "Message the agent" });
+    this.input = h("textarea", {
+      class: "agent-input",
+      rows: "3",
+      placeholder: "Ask for a change. Enter sends, Shift+Enter adds a line.",
+      "aria-label": "Message the agent",
+    });
     this.sendButton = h("button", { class: "btn primary", onclick: () => this.submit() });
     this.model = h("select", { class: "field model", "aria-label": "Model", onchange: () => writeSetting("podium.model", this.model.value) });
     this.input.addEventListener("keydown", (event) => {
@@ -45,9 +56,20 @@ export class AgentPanel {
     this.el = h(
       "aside",
       { class: "agent-pane", "aria-label": "Agent" },
-      h("header", {}, h("h2", {}, "Agent"), this.model, h("button", { class: "btn quiet", title: "Start a new conversation", onclick: () => this.newChat() }, "New chat")),
+      h(
+        "header",
+        {},
+        h("h2", {}, "Agent"),
+        this.model,
+        h("button", { class: "btn quiet", title: "Start a new conversation", onclick: () => this.newChat() }, "New chat"),
+      ),
       this.log,
-      h("div", { class: "composer" }, this.input, h("div", { class: "composer-row" }, h("span", { class: "composer-hint" }, "Runs your Claude Code with its own sign-in"), this.sendButton)),
+      h(
+        "div",
+        { class: "composer" },
+        this.input,
+        h("div", { class: "composer-row" }, h("span", { class: "composer-hint" }, "Runs your Claude Code with its own sign-in"), this.sendButton),
+      ),
     );
     ctx.on("agent", () => this.render());
     this.render();
@@ -65,7 +87,15 @@ export class AgentPanel {
         "div",
         { class: "agent-empty" },
         h("b", {}, "Claude Code isn't installed"),
-        h("p", {}, "Podium's agent runs your own Claude Code. Install it with ", h("code", {}, "npm install -g @anthropic-ai/claude-code"), ", run ", h("code", {}, "claude"), " once to sign in, then restart Podium."),
+        h(
+          "p",
+          {},
+          "Podium's agent runs your own Claude Code. Install it with ",
+          h("code", {}, "npm install -g @anthropic-ai/claude-code"),
+          ", run ",
+          h("code", {}, "claude"),
+          " once to sign in, then restart Podium.",
+        ),
       );
     }
     return h(

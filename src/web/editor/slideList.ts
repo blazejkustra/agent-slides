@@ -43,7 +43,12 @@ export class SlideList {
     this.ctx = ctx;
     this.list = h("ol", { class: "thumbs", "aria-label": "Slides" });
     const add = h("button", { class: "btn add-slide" }, icon("plus"), "Add slide");
-    this.el = h("aside", { class: "slides-pane" }, this.list, menuButton(add, () => layoutMenuItems(ctx)));
+    this.el = h(
+      "aside",
+      { class: "slides-pane" },
+      this.list,
+      menuButton(add, () => layoutMenuItems(ctx)),
+    );
     ctx.on("deck", () => this.render());
     ctx.on("select", () => this.markCurrent());
     this.render();

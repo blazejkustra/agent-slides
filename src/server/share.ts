@@ -74,7 +74,9 @@ export async function buildShare(baseUrl: string, store: DeckStore, includeNotes
     const full = insideDeck(store, rel);
     if (full) cpSync(full, path.join(site, rel), { recursive: true });
   }
-  const pdf = await exportPdf(baseUrl, store, "slides", path.join(site, "slides.pdf")).then(() => "slides.pdf").catch(() => undefined);
+  const pdf = await exportPdf(baseUrl, store, "slides", path.join(site, "slides.pdf"))
+    .then(() => "slides.pdf")
+    .catch(() => undefined);
   const payload = { deck: publicDeck(store.deck, includeNotes), publishedAt: Date.now(), pdf };
   writeFileSync(path.join(site, "deck.json"), JSON.stringify(payload));
   writeFileSync(path.join(site, "index.html"), viewerHtml(store.deck.title));
@@ -106,7 +108,9 @@ function runWrangler(cwd: string, log: (line: string) => void): Promise<void> {
   child.stderr.on("data", forward);
   return new Promise((resolve, reject) => {
     child.on("error", reject);
-    child.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`wrangler exited with code ${code}. Check the log above; run "npx wrangler login" if you are not signed in.`))));
+    child.on("close", (code) =>
+      code === 0 ? resolve() : reject(new Error(`wrangler exited with code ${code}. Check the log above; run "npx wrangler login" if you are not signed in.`)),
+    );
   });
 }
 

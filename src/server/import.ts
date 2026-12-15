@@ -11,7 +11,13 @@ function notesMarkdown(aside: HTMLElement | null): string {
   for (const cue of aside.querySelectorAll(".cue")) cue.replaceWith(`[${clean(cue.text)}]`);
   const items = aside.querySelectorAll("li");
   if (items.length) return items.map((li) => `- ${clean(li.text)}`).join("\n") + "\n";
-  return aside.querySelectorAll("p").map((p) => clean(p.text)).filter(Boolean).join("\n\n") + "\n";
+  return (
+    aside
+      .querySelectorAll("p")
+      .map((p) => clean(p.text))
+      .filter(Boolean)
+      .join("\n\n") + "\n"
+  );
 }
 
 function onScreenText(section: HTMLElement, selector: string): string[] {

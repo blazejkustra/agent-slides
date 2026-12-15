@@ -153,8 +153,8 @@ export class Canvas {
     if (!slide || !el.isConnected) return;
     const value = textOf(el);
     if (value === rawValue(slide, el)) return;
-    const index = el.dataset.index ?? "";
-    this.ctx.send([this.fieldOp(slide, el, value)], `${slide.id}:${el.dataset.field}:${index}`);
+    const key = el.dataset.historyKey ?? `${slide.id}:${el.dataset.field}:${el.dataset.index ?? ""}`;
+    this.ctx.send([this.fieldOp(slide, el, value)], key);
   }
 
   private onKey(event: KeyboardEvent) {
@@ -183,10 +183,13 @@ export class Canvas {
       this.saveField.flush();
       const text = textOf(el);
       const at = caretOffset(el);
-      el.textContent = text.slice(0, at);
-      const created = this.insertBulletElement(el, text.slice(at));
-      const ops: Op[] = [this.fieldOp(slide, el, text.slice(0, at)), { op: "insertItem", slide: slide.id, path: ["bullets"], index: index + 1, value: text.slice(at) }];
-      this.ctx.send(ops);
+      const before = text.slice(0, at).trimEnd();
+      const after = text.slice(at).trimStart();
+      el.textContent = before;
+      const created = this.insertBulletElement(el, after);
+      const ops: Op[] = [this.fieldOp(slide, el, before), { op: "insertItem", slide: slide.id, path: ["bullets"], index: index + 1, value: after }];
+      created.dataset.historyKey = `${slide.id}:split:${Date.now()}`;
+      this.ctx.send(ops, created.dataset.historyKey);
       placeCaret(created, false);
       return;
     }
@@ -203,6 +206,7 @@ export class Canvas {
   private insertBulletElement(after: HTMLElement, text: string) {
     const li = h("li", { "data-field": "bullets", "data-index": Number(after.dataset.index) + 1 });
     li.textContent = text;
+    li.dataset.editing = "1";
     li.contentEditable = "plaintext-only";
     after.after(li);
     this.reindexBullets();
@@ -252,7 +256,8 @@ export class Canvas {
     try {
       const media = await this.ctx.api.upload(file);
       const ops: Op[] = [{ op: "set", slide: slide.id, path: ["media"], value: media }];
-      if (!LAYOUT_FIELDS[slide.layout].includes("media")) ops.push({ op: "set", slide: slide.id, path: ["layout"], value: slide.bullets?.length ? "split" : "media" });
+      if (!LAYOUT_FIELDS[slide.layout].includes("media"))
+        ops.push({ op: "set", slide: slide.id, path: ["layout"], value: slide.bullets?.length ? "split" : "media" });
       await this.ctx.send(ops);
       toast(`${isVideo(media) ? "Video" : "Image"} added to ${media}`);
     } catch (error) {
@@ -263,22 +268,44 @@ export class Canvas {
   private renderToolbar() {
     const slide = this.ctx.current;
     if (!slide) return this.toolbar.replaceChildren();
-    const layout = h("select", { class: "field", "aria-label": "Layout", onchange: () => this.ctx.send([{ op: "set", slide: slide.id, path: ["layout"], value: layout.value }]) });
+    const layout = h("select", {
+      class: "field",
+      "aria-label": "Layout",
+      onchange: () => this.ctx.send([{ op: "set", slide: slide.id, path: ["layout"], value: layout.value }]),
+    });
     for (const name of LAYOUTS) layout.append(h("option", { value: name, selected: name === slide.layout }, LAYOUT_NAMES[name]));
-    const build = h("input", { type: "checkbox", id: "build-toggle", checked: Boolean(slide.build), onchange: () => this.ctx.send([{ op: "set", slide: slide.id, path: ["build"], value: build.checked || null }]) });
+    const build = h("input", {
+      type: "checkbox",
+      id: "build-toggle",
+      checked: Boolean(slide.build),
+      onchange: () => this.ctx.send([{ op: "set", slide: slide.id, path: ["build"], value: build.checked || null }]),
+    });
     const parts: (HTMLElement | null)[] = [
       layout,
-      BUILDABLE.has(slide.layout) ? h("label", { class: "toggle", for: "build-toggle", title: "Reveal one item per click when presenting" }, build, "Builds") : null,
+      BUILDABLE.has(slide.layout)
+        ? h("label", { class: "toggle", for: "build-toggle", title: "Reveal one item per click when presenting" }, build, "Builds")
+        : null,
       this.stepControl(slide),
-      LAYOUT_FIELDS[slide.layout].includes("media") ? h("button", { class: "btn quiet", onclick: () => this.fileInput.click() }, icon("image"), slide.media ? "Replace media" : "Add media") : null,
+      LAYOUT_FIELDS[slide.layout].includes("media")
+        ? h("button", { class: "btn quiet", onclick: () => this.fileInput.click() }, icon("image"), slide.media ? "Replace media" : "Add media")
+        : null,
       h("span", { class: "spacer" }),
       h(
         "button",
-        { class: "btn quiet icon", title: slide.hidden ? "Show this slide when presenting" : "Hide this slide when presenting", "aria-pressed": slide.hidden ? "true" : "false", onclick: () => this.ctx.send([{ op: "set", slide: slide.id, path: ["hidden"], value: slide.hidden ? null : true }]) },
+        {
+          class: "btn quiet icon",
+          title: slide.hidden ? "Show this slide when presenting" : "Hide this slide when presenting",
+          "aria-pressed": slide.hidden ? "true" : "false",
+          onclick: () => this.ctx.send([{ op: "set", slide: slide.id, path: ["hidden"], value: slide.hidden ? null : true }]),
+        },
         icon(slide.hidden ? "eyeOff" : "eye"),
       ),
       h("button", { class: "btn quiet icon", title: "Duplicate slide", onclick: () => duplicateSlide(this.ctx, slide) }, icon("copy")),
-      h("button", { class: "btn quiet icon danger", title: "Delete slide", disabled: this.ctx.deck.slides.length <= 1, onclick: () => deleteSlide(this.ctx, slide) }, icon("trash")),
+      h(
+        "button",
+        { class: "btn quiet icon danger", title: "Delete slide", disabled: this.ctx.deck.slides.length <= 1, onclick: () => deleteSlide(this.ctx, slide) },
+        icon("trash"),
+      ),
     ];
     this.toolbar.replaceChildren(...parts.filter((part): part is HTMLElement => part !== null));
   }
@@ -292,9 +319,17 @@ export class Canvas {
     return h(
       "div",
       { class: "step-control" },
-      h("button", { class: "btn quiet icon", title: "Previous build", disabled: step === 0, onclick: () => go(Math.max(0, (step ?? steps) - 1)) }, icon("left")),
+      h(
+        "button",
+        { class: "btn quiet icon", title: "Previous build", disabled: step === 0, onclick: () => go(Math.max(0, (step ?? steps) - 1)) },
+        icon("left"),
+      ),
       h("span", { class: "step-label" }, label),
-      h("button", { class: "btn quiet icon", title: "Next build", disabled: step === null, onclick: () => go(step !== null && step < steps ? step + 1 : null) }, icon("right")),
+      h(
+        "button",
+        { class: "btn quiet icon", title: "Next build", disabled: step === null, onclick: () => go(step !== null && step < steps ? step + 1 : null) },
+        icon("right"),
+      ),
     );
   }
 }
