@@ -1,36 +1,87 @@
 # Podium
 
-Podium makes slide decks you steer by talking to an agent. You ask for a change ("tighten slide 4", "move the numbers into the notes", "add a slide about pricing") and watch it land on the slide. You can also click any text and type, and the speaker notes sit right under the slide, so you can edit what the audience sees and what you say at the same time.
+A slide deck editor that runs your own Claude Code: point at anything on a slide, say what you want, and watch the change land.
 
-Every deck is a folder with one readable `deck.yaml`. You can open it in any editor, keep it in git, and the app picks up your changes live.
+![The editor on the slide "What Podium does": the title is selected with an outline, handles and a toolbar, and shows as a chip on the agent prompt; above it, the agent's turn shortened the selected bullet 4 to "Export or share" and moved the detail into the speaker notes under the slide](docs/hero.png)
 
-## Start
+Every deck is a folder with one readable `deck.yaml`. Open it in any editor, keep it in git, and the app picks up your changes live. Podium is MIT licensed and runs on your machine; nothing is hosted for you.
 
-You need Node 24 and pnpm. For the agent you need [Claude Code](https://claude.com/claude-code) installed and signed in (any sign-in works: subscription, API key or cloud provider). Podium runs your own `claude` with its own settings.
+## Quick start
 
 ```sh
-pnpm install
-pnpm start
+git clone https://github.com/blazejkustra/podium
+cd podium
+pnpm install && pnpm start
 ```
 
-`pnpm start` builds the app and opens it at http://127.0.0.1:4321. Decks live in `~/Podium` (change it with `pnpm start --home <folder>` or `PODIUM_HOME`). The first time, Podium adds a short tour deck that explains itself.
+The app opens at http://127.0.0.1:4321. Decks live in `~/Podium` (change it with `pnpm start --home <folder>` or `PODIUM_HOME`). The first time, Podium adds a short tour deck that explains itself.
 
-## Make a deck
+## Requirements
 
-- **New deck** on the home page starts a blank deck or a copy of the tour.
-- **Import HTML deck** turns an HTML slide deck (one `<section>` per slide, notes in `<aside class="notes">`) into a Podium deck. Text, notes, timings and the first image or video of each slide come across. Custom layouts and scripted visuals do not, so check each slide afterwards.
+- **Node 24** and **pnpm**.
+- **[Claude Code](https://claude.com/claude-code)**, installed and signed in, for the agent. Podium runs your own `claude` with whatever sign-in it already has (a Claude subscription, an API key, Bedrock or Vertex AI), and usage is billed the way your Claude Code usage normally is. Everything else works without it.
+- **Chrome or Chromium** for PDF export and for the agent's slide previews. Podium uses Google Chrome when it is installed and falls back to Playwright's Chromium (`pnpm exec playwright install chromium`). Set `PODIUM_CHROME` to use a specific browser.
 
-## Edit
+## Talk to the agent
 
-- **Talk to the agent** in the panel on the right. It edits `deck.yaml`, renders the slides to check its own work, and tells you what it changed. Each turn has **Undo these changes**, which reverts the agent's edits and keeps anything you changed by hand since.
-- **Edit by hand**: click text on the slide and type. Enter adds a bullet, Backspace on an empty bullet removes it. Drop an image or video on the slide to use it.
-- **Speaker notes** are under the slide. Write `[click]` where you advance a build; other `[brackets]` are stage directions and show dimmed. Set a planned time per slide and the presenter timer tells you if you are ahead or behind.
+The agent panel on the right edits the deck for you. Ask for anything from "tighten slide 4" to "add a slide about pricing after this one". The agent edits `deck.yaml`, renders the slides to check its own layout, and says what it changed. Each turn has **Undo these changes**, which reverts the agent's edits and keeps anything you changed by hand since.
+
+**Select what you mean.** Every element on the slide is selectable: the title, each bullet, a quote, a number, a caption, a code block, an image or a video.
+
+- Click to select (an outline with handles appears), Shift-click to add more, or drag across the slide to select an area.
+- Select a range in the speaker notes to point at part of what you say.
+- Whatever you select shows as a chip on the prompt, so "make this shorter", "move this to the notes" or "why is this here?" apply to exactly that. Remove a chip with its ×.
+- The agent gets each element's id, slide and current text, and changes only what you selected unless you ask for more. Questions get answers without edits.
+
+**Leave comments.** Press C (or **Comment** in the selection toolbar, or under the notes) to pin a note to a selection, such as "say this as a number" or "check this claim". Comments show as numbered markers on the slide and in the agent panel. **Ask the agent to handle them** works through the open ones and marks each done with a short reply; you can also mark one done yourself.
+
+## Edit by hand
+
+- Double-click an element or press Enter to edit it in place. Escape stops editing and keeps the element selected. Delete removes the selection.
+- In a bullet, Enter adds a new bullet after it and Backspace on an empty one removes it.
+- Drop an image or video on the slide to use it. Select it to **Replace** it, switch between fitting and filling its space, drag a filled one to move the crop, or drag a corner to resize it.
+- **Speaker notes** sit under the slide. Write `[click]` where you advance a build; other `[brackets]` are stage directions and show dimmed. Set a planned time per slide and the presenter timer tells you if you are ahead or behind.
 - **Builds**: tick Builds to reveal bullets one click at a time. Code slides step through `highlight` ranges.
 - **Undo, Redo and History** (Cmd+Z, Shift+Cmd+Z, the clock button) cover every change, from you, the agent, or another editor.
+- **Import HTML deck** on the home page turns an HTML slide deck (one `<section>` per slide, notes in `<aside class="notes">`) into a Podium deck. Text, notes, timings and the first image or video of each slide come across. Custom layouts and scripted visuals stay behind.
 
 ## Present
 
-Press **Present**. In the presentation window:
+Press **Present**, then F for fullscreen and S for the presenter window: current and next build, your notes, a timer and a clock. The two windows stay in sync both ways, so a clicker works on either, and videos keep playing while the presenter window has focus. Put the audience window on the projector and press F. Press ? at any time to see every key.
+
+## Export a PDF
+
+**Export** gives you **Slides (PDF)**, one page per slide, or **Slides with notes (PDF)**, an A4 handout with the notes under each slide. Files go to the deck's `exports/` folder, and the text stays selectable.
+
+## Share a read-only link
+
+**Share** publishes the deck as a small static site on your own Cloudflare account, at a random address such as `https://3f9a1c2b7d4e.example.com/`. Anyone with the link can flip through the slides (one at a time or all at once, with or without your notes), play its videos, and download the PDF. Search engines are asked to keep out. **Publish again** updates the same link.
+
+To set it up once:
+
+1. Add a domain to Cloudflare (any domain whose DNS is on Cloudflare).
+2. Sign in to Wrangler: `npx wrangler login`.
+3. In Podium, open **Share**, then **Set up publishing**, and enter the domain. Add your Cloudflare account ID if your login has more than one account.
+
+Settings are stored in `~/.podium/settings.json`, outside your decks. You can also set `PODIUM_SHARE_DOMAIN` and `CLOUDFLARE_ACCOUNT_ID` in the environment. **Preview locally** shows the shared page before you publish. Hidden slides are never published, and notes go out only when you tick the box.
+
+## Keyboard shortcuts
+
+In the editor:
+
+| Key                      | Does                                                    |
+| ------------------------ | ------------------------------------------------------- |
+| Click, Shift-click, drag | Select an element, add to the selection, select an area |
+| Enter or double-click    | Edit the selected element                               |
+| Escape                   | Stop editing, then clear the selection                  |
+| Delete or Backspace      | Remove the selected elements                            |
+| C                        | Comment on the selection                                |
+| /                        | Write to the agent                                      |
+| Tab                      | Move between elements on the slide                      |
+| Up, Down                 | Previous or next slide                                  |
+| Cmd+Z, Shift+Cmd+Z       | Undo, Redo (Ctrl on Windows and Linux)                  |
+
+While presenting:
 
 | Key                 | Does                                                          |
 | ------------------- | ------------------------------------------------------------- |
@@ -43,25 +94,7 @@ Press **Present**. In the presentation window:
 | B                   | Black screen                                                  |
 | ?                   | Show every key                                                |
 
-The presenter window and the audience window stay in sync both ways, so you can drive from either. Videos keep playing while the presenter window has focus. Put the audience window on the projector and press F.
-
-## Export a PDF
-
-**Export** gives you `Slides (PDF)`, one page per slide, or `Slides with notes (PDF)`, an A4 handout with the notes under each slide. Files go to the deck's `exports/` folder. PDF export uses Chrome if it is installed and falls back to Playwright's Chromium (`npx playwright install chromium`). Set `PODIUM_CHROME` to use a specific browser.
-
-## Share a read-only link
-
-**Share** publishes the deck as a small static site on your own Cloudflare account, at a random address such as `https://3f9a1c2b7d4e.example.com/`. Anyone with the link can flip through the slides (one at a time or all at once, with or without your notes) and download the PDF. Search engines are asked not to index it. **Publish again** updates the same link.
-
-To set it up once:
-
-1. Add a domain to Cloudflare (any domain whose DNS is on Cloudflare).
-2. Sign in to Wrangler: `npx wrangler login`.
-3. In Podium, open **Share**, then **Set up publishing**, and enter the domain. Add your Cloudflare account ID if your login has more than one account.
-
-Settings are stored in `~/.podium/settings.json`. You can also set `PODIUM_SHARE_DOMAIN` and `CLOUDFLARE_ACCOUNT_ID` in the environment. Use **Preview locally** to see the shared page before you publish. Hidden slides are never published, and notes are only included when you tick the box.
-
-## The deck file
+## The deck format
 
 ```yaml
 title: Talks you build by talking
@@ -93,18 +126,36 @@ slides:
 | `split`     | `title`, `bullets`, `media`, `caption`                                                           |
 | `code`      | `title`, `code`, `language`, `highlight` (line ranges such as `"1-3"`, one per click), `caption` |
 
-Any slide can also have `notes`, `time`, `build` and `hidden`. Text supports `**bold**`, `*italic*`, `` `code` ``, `==highlight==` and `[links](https://…)`. Media paths are relative to the deck folder, usually `assets/`.
+Any slide can also have `notes`, `time`, `build` and `hidden`. Slides with media can set `focus` (the crop point, such as `"30% 50%"`) and `size` (10 to 99, a percentage of the space). Text supports `**bold**`, `*italic*`, `` `code` ``, `==highlight==` and `[links](https://…)`. Media paths are relative to the deck folder, usually `assets/`.
 
-Podium keeps its own data (history, agent chat, share state) in the deck's `.podium/` folder. Add it to `.gitignore` if you keep decks in git.
+Podium keeps its own data (history, agent chat, comments, share state) in the deck's `.podium/` folder. Add it to `.gitignore` if you keep decks in git.
 
-## Develop
+## What leaves your machine
+
+Podium sends data off your machine only through these two features, and only when you use them:
+
+- **The agent** runs your own Claude Code, which sends Anthropic (or the cloud provider you use with it) your prompts, the deck's text and notes, and the slide previews it renders, under that account and its terms.
+- **Share** uploads the published copy of the deck to your Cloudflare account.
+
+## Contributing
+
+Bug reports and fixes are welcome.
 
 ```sh
-pnpm dev          # rebuild the web app on change and run the server
-pnpm test         # typecheck and unit tests
+pnpm dev               # rebuild the web app on change and run the server
+pnpm test              # typecheck and unit tests
 pnpm lint
-pnpm verify       # drive the built app in Chromium and WebKit, export PDFs; output in test-output/
-pnpm verify --agent   # also runs one real agent turn with your Claude Code sign-in
+pnpm format:check
+pnpm verify            # drive the built app in Chromium, WebKit, Firefox and Chrome; output in test-output/
+pnpm verify --ios      # also play a shared video in Safari on a fresh iOS simulator (macOS)
+pnpm verify --agent    # also run real agent turns with your Claude Code sign-in
+pnpm verify --smoke    # the short Chromium run CI uses
 ```
 
-See [planning/DECISIONS.md](planning/DECISIONS.md) for why Podium is built the way it is.
+`pnpm verify` serves the share copy through `npx wrangler@4 dev` and reads PDFs back with poppler (`pdftoppm`, `pdftotext`) when it is installed. See [planning/DECISIONS.md](planning/DECISIONS.md) for why Podium is built the way it is.
+
+The name lives in `src/brand.ts`. To rename the project, run `node scripts/rename.ts "New Name"` and commit the result.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The bundled fonts (Inter and JetBrains Mono) are under the SIL Open Font License, and code highlighting uses highlight.js (BSD 3-Clause). Not affiliated with Anthropic.
