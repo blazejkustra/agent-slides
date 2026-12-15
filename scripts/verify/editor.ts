@@ -120,7 +120,8 @@ async function everyElementType(page: Page, home: string, engine: string, dir: s
   check(resized, `${engine}: dragging a corner handle resizes the video (size ${slideOf(home, "motion")?.size})`);
   await shot(page, dir, "media-resized");
   await page.getByRole("button", { name: "Fit" }).click();
-  check(await until("fit cover", () => slideOf(home, "motion")?.fit === "cover"), `${engine}: the toolbar switches the video to fill its space`);
+  const filled = await until("fit cover", async () => slideOf(home, "motion")?.fit === "cover" && (await stage(page, ".pd-media.fit-cover").count()) === 1);
+  check(filled, `${engine}: the toolbar switches the video to fill its space`);
   const panFrom = await media.boundingBox();
   if (panFrom) {
     await page.mouse.move(panFrom.x + panFrom.width / 2, panFrom.y + panFrom.height / 2);

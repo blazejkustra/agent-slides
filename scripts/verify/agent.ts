@@ -3,7 +3,7 @@ import path from "node:path";
 import type { Browser, Page } from "playwright";
 import { BRAND } from "../../src/brand.ts";
 import type { Comment } from "../../src/core/comments.ts";
-import { DECK, check, chips, deckFile, newPage, openEditor, settle, shot, slideOf, until } from "./harness.ts";
+import { BASE, DECK, check, chips, deckFile, newPage, openEditor, postJson, settle, shot, slideOf, until } from "./harness.ts";
 
 const DIR = "agent";
 const TURN_MS = 300_000;
@@ -82,7 +82,13 @@ async function handleComment(page: Page, home: string) {
   check((await page.locator(".comment-row").count()) === 0, "agent comment: the comment list is empty afterwards");
 }
 
+async function clearComments() {
+  const info = (await (await fetch(`${BASE}/api/decks/${DECK}`)).json()) as { comments?: Comment[] };
+  for (const comment of info.comments ?? []) await postJson(`/api/decks/${DECK}/comments/${comment.id}/delete`, {});
+}
+
 export async function agentFlows(browser: Browser, home: string) {
+  await clearComments();
   const page = await newPage(browser, "agent", { video: `${DIR}/video` });
   await openEditor(page, "quote");
   await shot(page, DIR, "before");

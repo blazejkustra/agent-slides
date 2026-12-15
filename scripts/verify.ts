@@ -82,7 +82,7 @@ async function full(home: string) {
     for (const engine of engines) await engineFlows(engine, home, worker);
     await resetDeck(home);
     await step("export", () => exportPdfs(10));
-    if (flag("ios") && worker) await step("ios", () => iosFlows(worker, `${WORKER_BASE}/#/7`));
+    if (flag("ios") && worker) await step("ios", () => iosFlows(`${WORKER_BASE}/#/7`, "ios", worker));
     if (!flag("no-edge")) await step("edge cases", () => withChromium(home, (browser) => edgeCases(browser, home, () => restartServer(home))));
     if (flag("agent")) await step("agent", () => withChromium(home, (browser) => agentFlows(browser, home)));
   } finally {

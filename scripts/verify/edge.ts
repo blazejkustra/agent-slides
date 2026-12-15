@@ -50,11 +50,13 @@ async function longText(browser: Browser, home: string) {
   await openEditor(page, "long", "long");
   await page.locator(".canvas-stage .pd-bullets li").first().click();
   await settle(400);
-  const fits = await page.evaluate(() => {
-    const slide = document.querySelector<HTMLElement>(".canvas-stage .pd-slide");
-    return slide ? slide.scrollHeight <= slide.clientHeight + 2 : false;
-  });
-  check(fits, "edge: very long text shrinks to fit the slide");
+  const overflow = () =>
+    page.evaluate(() => {
+      const slide = document.querySelector<HTMLElement>(".canvas-stage .pd-slide");
+      return slide ? slide.scrollHeight - slide.clientHeight : Infinity;
+    });
+  const fits = await until("long text fits", async () => (await overflow()) <= 2);
+  check(fits, `edge: very long text shrinks to fit the slide (${await overflow()} px over)`);
   await shot(page, DIR, "long-text");
   await page.context().close();
 }
