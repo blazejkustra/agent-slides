@@ -1,0 +1,327 @@
+@import "./slide.css";
+
+:root {
+  color-scheme: light;
+  --bg: #f4f4f2;
+  --panel: #ffffff;
+  --panel-2: #fafaf8;
+  --line: #e2e1dc;
+  --line-strong: #cfcdc6;
+  --text: #1b1c20;
+  --text-2: #5b5d66;
+  --text-3: #8b8d96;
+  --accent: #2f55e0;
+  --accent-ink: #ffffff;
+  --accent-soft: #e8edff;
+  --danger: #c4282d;
+  --danger-soft: #fdecec;
+  --ok: #17804f;
+  --stage: #e6e5e1;
+  --shadow: 0 1px 2px rgb(20 20 30 / 0.06), 0 8px 24px rgb(20 20 30 / 0.08);
+  --radius: 8px;
+  --font: "Inter Variable", "Inter", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #131417;
+    --panel: #1b1c20;
+    --panel-2: #202126;
+    --line: #2c2e34;
+    --line-strong: #3a3c44;
+    --text: #ececef;
+    --text-2: #a6a8b2;
+    --text-3: #757782;
+    --accent: #6f8cff;
+    --accent-ink: #0d1020;
+    --accent-soft: #1f2645;
+    --danger: #ff7a7a;
+    --danger-soft: #3a1d1f;
+    --ok: #5fd39b;
+    --stage: #0d0e10;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #131417;
+  --panel: #1b1c20;
+  --panel-2: #202126;
+  --line: #2c2e34;
+  --line-strong: #3a3c44;
+  --text: #ececef;
+  --text-2: #a6a8b2;
+  --text-3: #757782;
+  --accent: #6f8cff;
+  --accent-ink: #0d1020;
+  --accent-soft: #1f2645;
+  --danger: #ff7a7a;
+  --danger-soft: #3a1d1f;
+  --ok: #5fd39b;
+  --stage: #0d0e10;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button,
+select,
+summary,
+label[for],
+a,
+[role="button"],
+input[type="checkbox"],
+input[type="radio"] {
+  cursor: pointer;
+}
+button:disabled,
+select:disabled,
+input:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+a {
+  color: var(--accent);
+}
+kbd {
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--panel);
+  white-space: nowrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-weight: 550;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) {
+  background: var(--panel-2);
+  border-color: var(--text-3);
+}
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.btn.primary:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+.btn.quiet {
+  border-color: transparent;
+  background: transparent;
+}
+.btn.quiet:hover:not(:disabled) {
+  background: var(--panel-2);
+  border-color: var(--line);
+}
+.btn.danger {
+  color: var(--danger);
+}
+.btn.icon {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+.btn svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.field {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.field:focus,
+textarea:focus,
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.menu {
+  position: relative;
+}
+.menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  min-width: 220px;
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+}
+.menu-list[hidden] {
+  display: none;
+}
+.menu-list button {
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+.menu-list button:hover {
+  background: var(--panel-2);
+}
+.menu-list small {
+  display: block;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgb(10 10 15 / 0.45);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.dialog {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 24px;
+}
+.dialog h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+.dialog p {
+  color: var(--text-2);
+  margin: 0 0 12px;
+}
+.dialog .actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+.dialog label.row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+  font-weight: 550;
+}
+.dialog label.row span {
+  font-weight: 400;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.dialog .check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.steps {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+}
+.steps li::before {
+  content: counter(step);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+}
+.steps b {
+  display: block;
+}
+.steps span {
+  color: var(--text-2);
+}
+
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  max-width: min(640px, calc(100vw - 32px));
+  background: var(--text);
+  color: var(--bg);
+  padding: 10px 16px;
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+.toast.error {
+  background: var(--danger);
+  color: #fff;
+}
+
+.slide-host {
+  position: relative;
+  overflow: hidden;
+}
+.slide-host > .pd-slide {
+  position: absolute;
+}

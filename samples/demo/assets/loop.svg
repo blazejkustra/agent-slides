@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" font-family="Inter, system-ui, sans-serif">
+  <rect width="800" height="600" rx="24" fill="#eef1fb"/>
+  <g font-size="30" font-weight="600" fill="#15182a" text-anchor="middle">
+    <rect x="60" y="70" width="300" height="120" rx="18" fill="#ffffff" stroke="#c9d0ea" stroke-width="2"/>
+    <text x="210" y="140">You ask</text>
+    <rect x="440" y="70" width="300" height="120" rx="18" fill="#ffffff" stroke="#c9d0ea" stroke-width="2"/>
+    <text x="590" y="140">Agent edits</text>
+    <rect x="440" y="410" width="300" height="120" rx="18" fill="#2346d8"/>
+    <text x="590" y="480" fill="#ffffff">deck.yaml</text>
+    <rect x="60" y="410" width="300" height="120" rx="18" fill="#ffffff" stroke="#c9d0ea" stroke-width="2"/>
+    <text x="210" y="480">Slides update</text>
+  </g>
+  <g stroke="#2346d8" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M370 130 H425"/><path d="M412 117 L428 130 L412 143"/>
+    <path d="M590 200 V395"/><path d="M577 382 L590 398 L603 382"/>
+    <path d="M430 470 H375"/><path d="M388 457 L372 470 L388 483"/>
+    <path d="M210 400 V205"/><path d="M197 218 L210 202 L223 218"/>
+  </g>
+</svg>

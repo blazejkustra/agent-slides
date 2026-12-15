@@ -1,0 +1,120 @@
+@import "./base.css";
+
+body {
+  min-height: 100%;
+}
+.viewer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.viewer-title h1 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+.viewer-title p {
+  margin: 2px 0 0;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.viewer-actions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.viewer-actions a.btn {
+  text-decoration: none;
+  color: inherit;
+}
+.btn[aria-pressed="false"] {
+  color: var(--text-3);
+}
+.viewer-body {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
+.viewer-stage .viewer-slide,
+.viewer-item .viewer-slide {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  border-radius: 8px;
+  background: var(--stage);
+  box-shadow: var(--shadow);
+}
+.viewer-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 16px 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+.viewer-notes {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 18px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.viewer-notes ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.viewer-notes p {
+  margin: 0 0 0.6em;
+}
+.viewer-notes .dir {
+  color: var(--text-3);
+  font-style: italic;
+}
+.viewer-notes .cue {
+  font-size: 0.75em;
+  font-weight: 750;
+  color: var(--accent);
+  border: 1.5px solid currentColor;
+  border-radius: 5px;
+  padding: 0 0.4em;
+}
+.mode-list {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+.viewer-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.viewer-number {
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 760px) {
+  .viewer-head {
+    padding: 12px 16px;
+  }
+  .viewer-body {
+    padding: 16px;
+  }
+  .viewer-slide {
+    border-radius: 6px;
+  }
+  .viewer-notes {
+    font-size: 14px;
+    padding: 10px 14px;
+  }
+}

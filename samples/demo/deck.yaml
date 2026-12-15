@@ -1,0 +1,130 @@
+title: Talks you build by talking
+author: Podium sample deck
+theme: paper
+slides:
+  - id: open
+    layout: title
+    title: Talks you build by talking
+    subtitle: A ten minute tour of Podium
+    time: 40
+    notes: |
+      - [Holding slide while people sit down. The timer starts when you leave this slide.]
+      - Hi everyone, this deck was made in Podium, and it explains itself
+      - Everything you see is one text file and an agent that edits it [Right]
+
+  - id: what
+    layout: bullets
+    title: What Podium does
+    build: true
+    bullets:
+      - You describe the change, the agent edits the deck
+      - Slides and speaker notes live side by side
+      - Present fullscreen with a presenter window
+      - Export a PDF or share a read-only link
+    time: 60
+    notes: |
+      - Four things, one per click
+      - [click] The agent does the typing, you do the deciding
+      - [click] Notes are first class: the agent writes them with the slides
+      - [click] Presenting works like Keynote: F for fullscreen, S for your notes
+      - [click] And when you want feedback, share a link
+
+  - id: quote
+    layout: statement
+    text: Spend your time on the **story**, not on nudging text boxes.
+    author: The idea behind Podium
+    time: 30
+    notes: |
+      - [Pause, let it land.]
+      - This is the whole pitch
+
+  - id: onefile
+    layout: number
+    number: 1 file
+    label: holds every slide, note and build step
+    text: deck.yaml, next to an assets folder
+    build: true
+    time: 35
+    notes: |
+      - [click] The deck is plain YAML, so you can read it, diff it and keep it in git
+      - Every slide has a stable id, which is what keeps agent edits and your edits apart
+
+  - id: loop
+    layout: split
+    title: The loop
+    build: true
+    bullets:
+      - Ask in the agent panel
+      - Watch the slides change live
+      - Undo any agent turn in one click
+    media: assets/loop.svg
+    time: 60
+    notes: |
+      - Here's the loop you will live in
+      - [click] Ask, in plain words
+      - [click] The slides update while the agent works
+      - [click] Every turn can be undone, even after you keep editing by hand
+      - [click] That's the whole cycle
+
+  - id: format
+    layout: code
+    title: A slide is a few lines of YAML
+    language: yaml
+    code: |
+      - id: loop
+        layout: split
+        title: The loop
+        build: true
+        bullets:
+          - Ask in the agent panel
+          - Watch the slides change live
+        media: assets/loop.svg
+        notes: |
+          - Here's the loop you will live in
+    highlight: ["1-3", "4-7", "8-10"]
+    time: 60
+    notes: |
+      - Code slides can step through highlights, one range per click
+      - [click] The id and the layout
+      - [click] The text on screen, with builds
+      - [click] And the notes, right next to it
+
+  - id: motion
+    layout: media
+    title: Video plays on the slide
+    media: assets/flow.mp4
+    caption: Videos loop while the slide is up, even when your presenter window has focus
+    time: 30
+    notes: |
+      - Drop a video on a slide and it plays when the slide is shown
+      - It keeps playing while you look at your notes in the presenter window
+
+  - id: present
+    layout: section
+    title: Presenting
+    subtitle: F for fullscreen, S for speaker notes, ? for help
+    time: 20
+    notes: |
+      - Quick reminder of the keys, then we're done
+
+  - id: keys
+    layout: bullets
+    title: Keys worth remembering
+    bullets:
+      - "**Right** or **Space**: next build or slide"
+      - "**Left**: go back"
+      - "**F**: fullscreen, **S**: presenter window"
+      - "**B**: black screen, **?**: every shortcut"
+    time: 40
+    notes: |
+      - The presenter window shows your notes, the next build and a timer
+      - Both windows stay in sync, whichever one you press keys in
+
+  - id: thanks
+    layout: title
+    title: Thank you
+    subtitle: Now open the agent panel and ask for your own deck
+    time: 20
+    notes: |
+      - Thanks for listening
+      - [Questions]
