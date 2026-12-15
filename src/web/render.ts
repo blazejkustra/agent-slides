@@ -90,6 +90,7 @@ function mediaElement(slide: Slide, options: RenderOptions, step?: number) {
   if (!isVideo(src)) return h("div", attrs, h("img", { src: url, alt: slide.caption ?? "", draggable: "false" }));
   const video = h("video", { src: options.playVideo ? url : `${url}#t=0.5`, playsinline: true, loop: true, preload: "auto" });
   video.muted = !slide.sound || !options.playVideo;
+  if (video.muted) video.setAttribute("muted", "");
   if (options.playVideo) video.dataset.autoplay = "1";
   return h("div", attrs, video);
 }

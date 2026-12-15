@@ -10,6 +10,7 @@ import type { DeckStore } from "./store.ts";
 import { BRAND } from "../brand.ts";
 
 export const WEB_DIST = fileURLToPath(new URL("../../dist/web", import.meta.url));
+export const SHARE_WORKER = fileURLToPath(new URL("./share-worker.js", import.meta.url));
 
 export type ShareState = { hash: string; url?: string; publishedAt?: number; includeNotes: boolean; domain?: string };
 
@@ -86,20 +87,31 @@ export async function buildShare(baseUrl: string, store: DeckStore, includeNotes
   return site;
 }
 
-function wranglerToml(hash: string, domain: string, accountId?: string) {
+function wranglerToml(hash: string, domain?: string, accountId?: string) {
   const account = accountId ? [`account_id = "${accountId}"`] : [];
+  const routes = domain ? [`routes = [{ pattern = "${hash}.${domain}", custom_domain = true }]`] : [];
   return [
     `name = "${BRAND.workerPrefix}-${hash}"`,
+    'main = "worker.js"',
     ...account,
     'compatibility_date = "2026-11-01"',
     "workers_dev = false",
     "preview_urls = false",
-    `routes = [{ pattern = "${hash}.${domain}", custom_domain = true }]`,
+    ...routes,
     "",
     "[assets]",
     'directory = "./site"',
+    'binding = "ASSETS"',
+    "run_worker_first = true",
     "",
   ].join("\n");
+}
+
+export function writeWorker(store: DeckStore, hash: string, domain?: string, accountId?: string): string {
+  const shareDir = path.join(store.dataDir, "share");
+  writeFileSync(path.join(shareDir, "wrangler.toml"), wranglerToml(hash, domain, accountId));
+  cpSync(SHARE_WORKER, path.join(shareDir, "worker.js"));
+  return shareDir;
 }
 
 function runWrangler(cwd: string, log: (line: string) => void): Promise<void> {
@@ -123,8 +135,7 @@ export async function publish(baseUrl: string, store: DeckStore, includeNotes: b
   saveState(store, state);
   log("Building the shared copy");
   await buildShare(baseUrl, store, includeNotes);
-  const shareDir = path.join(store.dataDir, "share");
-  writeFileSync(path.join(shareDir, "wrangler.toml"), wranglerToml(state.hash, domain, settings.cloudflareAccountId));
+  const shareDir = writeWorker(store, state.hash, domain, settings.cloudflareAccountId);
   log(`Publishing to ${shareUrl(state.hash, domain)}`);
   await runWrangler(shareDir, log);
   const published: ShareState = { ...state, url: shareUrl(state.hash, domain), publishedAt: Date.now(), domain };

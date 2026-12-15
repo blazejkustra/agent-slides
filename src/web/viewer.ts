@@ -10,16 +10,30 @@ type Payload = { deck: Deck; publishedAt: number; pdf?: string };
 const NARROW = matchMedia("(max-width: 760px)");
 const SWIPE_MIN_PX = 50;
 
-function slideView(slide: Slide, deck: Deck, playVideo: boolean) {
+const playWhenVisible = new IntersectionObserver(
+  (entries) => {
+    for (const entry of entries) {
+      const video = entry.target as HTMLVideoElement;
+      if (entry.isIntersecting) video.play().catch(() => {});
+      else video.pause();
+    }
+  },
+  { threshold: 0.5 },
+);
+
+function slideView(slide: Slide, deck: Deck, play: "now" | "when-visible") {
   const host = h("div", { class: "slide-host viewer-slide" });
-  const el = renderFinal(slide, deck, { assetBase: "", playVideo });
+  const el = renderFinal(slide, deck, { assetBase: "", playVideo: true });
   host.append(el);
   watchFit(host);
   requestAnimationFrame(() => {
     fitToBox(host, el);
     fitText(el);
   });
-  if (playVideo) for (const video of el.querySelectorAll("video")) video.play().catch(() => {});
+  for (const video of el.querySelectorAll("video")) {
+    if (play === "now") video.play().catch(() => {});
+    else playWhenVisible.observe(video);
+  }
   return host;
 }
 
@@ -47,6 +61,7 @@ class Viewer {
     document.title = this.payload.deck.title;
     this.root.replaceChildren(this.header(), this.body);
     this.render();
+    if (this.mode === "list" && this.index > 0) requestAnimationFrame(() => this.scrollToItem(this.index));
     addEventListener("keydown", (event) => this.onKey(event));
     this.body.addEventListener("touchstart", (event) => (this.touchX = event.touches[0]?.clientX ?? null), { passive: true });
     this.body.addEventListener("touchend", (event) => this.onSwipe(event));
@@ -78,6 +93,12 @@ class Viewer {
 
   private modeButton?: HTMLButtonElement;
 
+  private scrollToItem(index: number) {
+    const item = document.getElementById(`slide-${index + 1}`);
+    const head = this.root.querySelector<HTMLElement>(".viewer-head")?.offsetHeight ?? 0;
+    if (item) scrollTo({ top: item.getBoundingClientRect().top + scrollY - head - 12 });
+  }
+
   private setMode(mode: "single" | "list") {
     this.mode = mode;
     this.render();
@@ -99,6 +120,7 @@ class Viewer {
     const { deck } = this.payload;
     this.modeButton?.replaceChildren(icon(this.mode === "single" ? "grid" : "play"), this.mode === "single" ? "All slides" : "One at a time");
     this.body.className = `viewer-body mode-${this.mode}`;
+    playWhenVisible.disconnect();
     if (this.mode === "list") {
       this.body.replaceChildren(
         ...deck.slides.map((slide, i) =>
@@ -106,7 +128,7 @@ class Viewer {
             "article",
             { class: "viewer-item", id: `slide-${i + 1}` },
             h("span", { class: "viewer-number" }, String(i + 1)),
-            slideView(slide, deck, false),
+            slideView(slide, deck, "when-visible"),
             this.showNotes ? notesBlock(slide) : null,
           ),
         ),
@@ -116,7 +138,7 @@ class Viewer {
     const slide = deck.slides[this.index];
     if (!slide) return this.body.replaceChildren(h("p", {}, "This deck has no slides yet."));
     this.body.replaceChildren(
-      h("div", { class: "viewer-stage" }, slideView(slide, deck, true)),
+      h("div", { class: "viewer-stage" }, slideView(slide, deck, "now")),
       h(
         "nav",
         { class: "viewer-nav" },
