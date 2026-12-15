@@ -134,3 +134,15 @@ test("imports an HTML deck with sections, notes and media", () => {
   assert.equal(deck.slides[2].media, "assets/pic.png");
   assert.equal(readFileSync(path.join(dir, "out", "assets", "pic.png"), "utf8"), "png");
 });
+
+test("import keeps words apart across block-like elements and joins inline ones", () => {
+  const dir = scratch();
+  writeFileSync(
+    path.join(dir, "talk.html"),
+    `<section class="slide"><h1><span class="line">Mobile &amp; AI meet-up</span><span class="line">Berlin</span></h1>
+      <ul><li><span>18:30</span><div><b>Welcome</b></div></li><li>Spend time on the <strong>story</strong>, always</li></ul></section>`,
+  );
+  const deck = importHtmlDeck(path.join(dir, "talk.html"), path.join(dir, "out"));
+  assert.equal(deck.slides[0].title, "Mobile & AI meet-up Berlin");
+  assert.deepEqual(deck.slides[0].bullets, ["18:30 Welcome", "Spend time on the story, always"]);
+});

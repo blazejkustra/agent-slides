@@ -1,20 +1,33 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { parse, type HTMLElement } from "node-html-parser";
+import { HTMLElement, TextNode, parse, type Node } from "node-html-parser";
 import { stringify } from "yaml";
 import { newId, type Deck, type Slide } from "../core/deck.ts";
 
-const clean = (text: string) => text.replace(/\s+/g, " ").trim();
+const clean = (text: string) =>
+  text
+    .replace(/\s+/g, " ")
+    .replace(/\s+([,.;:!?)])/g, "$1")
+    .trim();
+
+const INLINE_TAGS = new Set(["a", "abbr", "b", "code", "em", "i", "kbd", "mark", "s", "small", "strong", "sub", "sup", "u"]);
+
+function textOf(node: Node): string {
+  if (node instanceof TextNode) return node.text;
+  if (!(node instanceof HTMLElement)) return "";
+  const inner = node.childNodes.map(textOf).join("");
+  return INLINE_TAGS.has(node.rawTagName?.toLowerCase() ?? "") ? inner : ` ${inner} `;
+}
 
 function notesMarkdown(aside: HTMLElement | null): string {
   if (!aside) return "";
-  for (const cue of aside.querySelectorAll(".cue")) cue.replaceWith(`[${clean(cue.text)}]`);
+  for (const cue of aside.querySelectorAll(".cue")) cue.replaceWith(`[${clean(textOf(cue))}]`);
   const items = aside.querySelectorAll("li");
-  if (items.length) return items.map((li) => `- ${clean(li.text)}`).join("\n") + "\n";
+  if (items.length) return items.map((li) => `- ${clean(textOf(li))}`).join("\n") + "\n";
   return (
     aside
       .querySelectorAll("p")
-      .map((p) => clean(p.text))
+      .map((p) => clean(textOf(p)))
       .filter(Boolean)
       .join("\n\n") + "\n"
   );
@@ -24,7 +37,7 @@ function onScreenText(section: HTMLElement, selector: string): string[] {
   return section
     .querySelectorAll(selector)
     .filter((el) => !el.closest("aside"))
-    .map((el) => clean(el.text))
+    .map((el) => clean(textOf(el)))
     .filter((text) => text.length > 1);
 }
 

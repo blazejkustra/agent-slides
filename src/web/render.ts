@@ -197,12 +197,22 @@ export function applyStep(el: HTMLElement, step: number) {
   }
 }
 
-function overflows(el: HTMLElement) {
+const FIT_BOXES = ".pd-split, .pd-split > *";
+
+function overflowsBox(el: Element) {
   return el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2;
 }
 
-export function fitText(el: HTMLElement) {
-  if (!el.isConnected) return;
+function overflows(el: HTMLElement) {
+  return overflowsBox(el) || [...el.querySelectorAll(FIT_BOXES)].some(overflowsBox);
+}
+
+export function fitText(el: HTMLElement, retry = true) {
+  if (!el.isConnected) {
+    if (retry) requestAnimationFrame(() => fitText(el, false));
+    return;
+  }
+  if (document.fonts.status !== "loaded") document.fonts.ready.then(() => fitText(el));
   let fit = 1;
   el.style.setProperty("--fit", "1");
   while (overflows(el) && fit > MIN_FIT) {
