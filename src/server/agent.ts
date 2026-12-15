@@ -96,7 +96,7 @@ export function permissionFor(dir: string, toolName: string, input: Record<strin
     if (inside && !ownFiles) return { allow: true };
     return { allow: false, message: "The agent can only change files inside this deck's folder (deck.yaml and assets/)." };
   }
-  return { allow: false, message: `${toolName} is not available in Podium. Edit deck.yaml and the assets folder instead.` };
+  return { allow: false, message: `Podium gives the agent Read, Edit and Write for deck.yaml and the assets folder; ${toolName} is off.` };
 }
 
 function relative(deckDir: string, file: string) {

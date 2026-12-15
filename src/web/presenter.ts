@@ -117,7 +117,7 @@ class Presenter {
     if (this.state) return;
     this.waiting.hidden = false;
     this.waiting.replaceChildren(
-      h("p", {}, "The audience window isn't open."),
+      h("p", {}, "The audience window is closed."),
       h("button", { class: "btn primary", onclick: () => this.openAudience() }, "Open the audience window"),
     );
   }

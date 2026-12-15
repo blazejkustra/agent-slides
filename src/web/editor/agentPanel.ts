@@ -86,7 +86,7 @@ export class AgentPanel {
       return h(
         "div",
         { class: "agent-empty" },
-        h("b", {}, "Claude Code isn't installed"),
+        h("b", {}, "Install Claude Code to use the agent"),
         h(
           "p",
           {},
