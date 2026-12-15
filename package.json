@@ -9,10 +9,12 @@
     "start": "node scripts/build.ts && node src/server/main.ts",
     "dev": "node scripts/build.ts --watch & node --watch src/server/main.ts",
     "build": "node scripts/build.ts",
-    "test": "pnpm typecheck && node --test \"test/**/*.test.ts\"",
+    "test": "pnpm typecheck && pnpm test:unit",
+    "test:unit": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "oxlint --deny-warnings",
     "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "verify": "node scripts/verify.ts"
   },
   "dependencies": {
@@ -37,5 +39,6 @@
   },
   "engines": {
     "node": ">=24"
-  }
+  },
+  "packageManager": "pnpm@12.26.0"
 }
