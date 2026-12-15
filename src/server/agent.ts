@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createSdkMcpServer, query, tool, type CanUseTool, type HookCallback, type SDKMessage } from "@anthropic-ai/claude-agent-sdk";
@@ -74,9 +74,19 @@ function toolPath(input: Record<string, unknown>): string {
   return expandHome(String(input.file_path ?? input.path ?? input.pattern ?? ""));
 }
 
-export function permissionFor(deckDir: string, toolName: string, input: Record<string, unknown>): { allow: true } | { allow: false; message: string } {
+function realPath(file: string): string {
+  try {
+    return realpathSync(file);
+  } catch {
+    const parent = path.dirname(file);
+    return parent === file ? file : path.join(realPath(parent), path.basename(file));
+  }
+}
+
+export function permissionFor(dir: string, toolName: string, input: Record<string, unknown>): { allow: true } | { allow: false; message: string } {
   if (FREE_TOOLS.has(toolName)) return { allow: true };
-  const target = path.resolve(deckDir, toolPath(input));
+  const deckDir = realPath(dir);
+  const target = realPath(path.resolve(dir, toolPath(input)));
   if (READ_TOOLS.has(toolName)) {
     return SECRET_PATH.test(target) ? { allow: false, message: "Podium keeps private files (keys, tokens, .env) away from the agent." } : { allow: true };
   }
@@ -90,7 +100,7 @@ export function permissionFor(deckDir: string, toolName: string, input: Record<s
 }
 
 function relative(deckDir: string, file: string) {
-  const rel = path.relative(deckDir, path.resolve(deckDir, file));
+  const rel = path.relative(realPath(deckDir), realPath(path.resolve(deckDir, file)));
   return rel.startsWith("..") ? file.replace(os.homedir(), "~") : rel;
 }
 
@@ -271,7 +281,6 @@ export class DeckAgent {
           settingSources: [],
           systemPrompt: { type: "preset", preset: "claude_code", append: AGENT_SYSTEM },
           tools: ["Read", "Edit", "Write", "Glob", "Grep", "WebSearch", "WebFetch", "TodoWrite"],
-          allowedTools: ["mcp__podium__look_at_slides", "mcp__podium__check_deck", "TodoWrite"],
           permissionMode: "default",
           canUseTool: this.canUseTool,
           includePartialMessages: true,
