@@ -24,6 +24,10 @@ const ICON_PATHS: Record<string, string> = {
   grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   notes: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5",
   check: "M5 12l5 5L20 7",
+  pencil: "M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4",
+  comment: "M4 5h16v11H10l-5 4v-4H4z",
+  close: "M6 6l12 12M18 6 6 18",
+  fit: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
 };
 
 export function icon(name: keyof typeof ICON_PATHS | string) {

@@ -1,5 +1,5 @@
 import { parseDocument, type Document } from "yaml";
-import { LAYOUTS, THEMES, type Deck, type Layout, type Slide, type Theme } from "./deck.ts";
+import { FOCUS_PATTERN, LAYOUTS, MIN_MEDIA_SIZE, THEMES, type Deck, type Layout, type Slide, type Theme } from "./deck.ts";
 
 export type DeckProblem = { message: string; line?: number };
 
@@ -43,6 +43,8 @@ function readSlide(raw: unknown, index: number, problems: DeckProblem[], doc: Do
   if (highlight) slide.highlight = highlight;
   if (source.fit === "contain" || source.fit === "cover") slide.fit = source.fit;
   if (source.sound === true) slide.sound = true;
+  if (typeof source.focus === "string" && FOCUS_PATTERN.test(source.focus)) slide.focus = source.focus;
+  if (typeof source.size === "number" && source.size >= MIN_MEDIA_SIZE && source.size < 100) slide.size = Math.round(source.size);
   if (source.build === true) slide.build = true;
   if (source.hidden === true) slide.hidden = true;
   if (typeof source.time === "number" && source.time >= 0) slide.time = source.time;

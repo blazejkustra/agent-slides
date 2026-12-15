@@ -116,3 +116,13 @@ test("notes render cues and stage directions", () => {
   assert.equal(html, '<ul><li><span class="cue">click</span> Next point</li><li>Say it <span class="dir">[smile]</span></li></ul><p>A paragraph</p>');
   assert.equal(spokenWords("- [click] Next point [smile]"), 2);
 });
+
+test("media focus and size are read only when valid", () => {
+  const { deck } = parsed(
+    "title: x\nslides:\n  - id: a\n    layout: media\n    media: a.png\n    focus: 20% 80%\n    size: 60\n  - id: b\n    layout: media\n    focus: left\n    size: 3\n",
+  );
+  assert.equal(deck.slides[0].focus, "20% 80%");
+  assert.equal(deck.slides[0].size, 60);
+  assert.equal(deck.slides[1].focus, undefined);
+  assert.equal(deck.slides[1].size, undefined);
+});

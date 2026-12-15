@@ -2,7 +2,9 @@ import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from
 import http from "node:http";
 import path from "node:path";
 import type { Op } from "../core/ops.ts";
+import { readComment } from "../core/comments.ts";
 import { opLabel } from "../core/ops.ts";
+import { readMentions } from "../core/selection.ts";
 import { DeckAgent } from "./agent.ts";
 import { exportPdf, type PdfKind } from "./export.ts";
 import { importHtmlDeck } from "./import.ts";
@@ -202,6 +204,7 @@ export class AppServer {
     const send = (event: DeckEvent) => res.write(`data: ${JSON.stringify(event)}\n\n`);
     send(store.snapshot());
     send(agent.state());
+    send(store.comments.event());
     const unsubscribe = store.subscribe(send);
     const ping = setInterval(() => res.write(": ping\n\n"), 20_000);
     req.on("close", () => {
@@ -246,6 +249,7 @@ export class AppServer {
         dir: store.dir,
         ...store.snapshot(),
         agent: this.agent(store.id).state(),
+        comments: store.comments.all(),
         share: shareState(store),
         settings: readSettings(),
       });
@@ -288,11 +292,11 @@ export class AppServer {
     });
 
     this.on("POST", "/api/decks/:id/agent", async (req, res) => {
-      const body = await readJson<{ prompt?: string; slideId?: string; model?: string }>(req);
+      const body = await readJson<{ prompt?: string; slideId?: string; model?: string; mentions?: unknown }>(req);
       const prompt = String(body.prompt ?? "").trim();
       if (!prompt) throw new HttpError(400, "Write a message first");
       try {
-        this.agent(req.params[0]).send(prompt, { slideId: body.slideId, model: body.model });
+        this.agent(req.params[0]).send(prompt, { slideId: body.slideId, model: body.model, mentions: readMentions(body.mentions) });
       } catch (error) {
         throw new HttpError(409, (error as Error).message);
       }
@@ -308,6 +312,26 @@ export class AppServer {
     });
     this.on("POST", "/api/decks/:id/agent/turns/:turn/revert", (req, res) => {
       this.agent(req.params[0]).revert(req.params[1]);
+      sendJson(res, 200, {});
+    });
+
+    this.on("POST", "/api/decks/:id/comments", async (req, res) => {
+      const comment = readComment(await readJson(req));
+      if (!comment) throw new HttpError(400, "A comment needs some text and something selected to put it on");
+      sendJson(res, 200, this.store(req.params[0]).comments.add(comment.text, comment.targets));
+    });
+    this.on("POST", "/api/decks/:id/comments/:comment/:action", (req, res) => {
+      const comments = this.store(req.params[0]).comments;
+      const [, id, action] = req.params;
+      try {
+        if (action === "resolve") comments.resolve(id, "you");
+        else if (action === "reopen") comments.reopen(id);
+        else if (action === "delete") comments.remove(id);
+        else throw new HttpError(404, "Not found");
+      } catch (error) {
+        if (error instanceof HttpError) throw error;
+        throw new HttpError(404, (error as Error).message);
+      }
       sendJson(res, 200, {});
     });
 

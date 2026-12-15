@@ -1,5 +1,7 @@
 import { NAME, settingKey } from "../../brand.ts";
+import { commentLabel, openComments, type Comment } from "../../core/comments.ts";
 import { inlineHtml } from "../../core/markdown.ts";
+import { mentionLabel, quote } from "../../core/selection.ts";
 import type { AgentItem, Turn } from "../api.ts";
 import { h, readSetting, writeSetting } from "../dom.ts";
 import { icon, toast } from "../ui.ts";
@@ -36,6 +38,8 @@ export class AgentPanel {
   private readonly input: HTMLTextAreaElement;
   private readonly sendButton: HTMLButtonElement;
   private readonly model: HTMLSelectElement;
+  private readonly chips: HTMLElement;
+  private readonly commentList: HTMLElement;
 
   constructor(ctx: EditorContext) {
     this.ctx = ctx;
@@ -47,6 +51,8 @@ export class AgentPanel {
       "aria-label": "Message the agent",
     });
     this.sendButton = h("button", { class: "btn primary", onclick: () => this.submit() });
+    this.chips = h("div", { class: "context-chips", "aria-label": "Sent with your message" });
+    this.commentList = h("section", { class: "agent-comments", "aria-label": "Comments for the agent" });
     this.model = h("select", { class: "field model", "aria-label": "Model", onchange: () => writeSetting(settingKey("model"), this.model.value) });
     this.input.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
@@ -65,15 +71,23 @@ export class AgentPanel {
         h("button", { class: "btn quiet", title: "Start a new conversation", onclick: () => this.newChat() }, "New chat"),
       ),
       this.log,
+      this.commentList,
       h(
         "div",
         { class: "composer" },
+        this.chips,
         this.input,
         h("div", { class: "composer-row" }, h("span", { class: "composer-hint" }, "Runs your Claude Code with its own sign-in"), this.sendButton),
       ),
     );
     ctx.on("agent", () => this.render());
+    ctx.on("selection", () => this.renderChips());
+    ctx.on("deck", () => this.renderChips());
+    ctx.on("comments", () => this.renderComments());
+    ctx.on("compose", () => this.input.focus());
     this.render();
+    this.renderChips();
+    this.renderComments();
   }
 
   private renderModels() {
@@ -126,6 +140,7 @@ export class AgentPanel {
     return h(
       "article",
       { class: `turn status-${turn.status}` },
+      turn.mentions?.length ? h("div", { class: "turn-chips" }, ...turn.mentions.map((label) => h("span", { class: "context-chip is-static" }, label))) : null,
       h("div", { class: "turn-prompt" }, turn.prompt),
       ...turn.items.map(itemView),
       turn.error ? h("div", { class: "turn-error" }, turn.error) : null,
@@ -135,6 +150,7 @@ export class AgentPanel {
 
   render() {
     this.renderModels();
+    this.renderComments();
     const { turns, running, available } = this.ctx.agent;
     const nearBottom = this.log.scrollHeight - this.log.scrollTop - this.log.clientHeight < 80;
     this.log.replaceChildren(...(turns.length ? turns.map((turn) => this.turnView(turn)) : [this.emptyState()]));
@@ -153,7 +169,7 @@ export class AgentPanel {
     const prompt = this.input.value.trim();
     if (!prompt) return;
     try {
-      await this.ctx.api.ask(prompt, this.ctx.currentId, this.model.value);
+      await this.ctx.api.ask(prompt, this.ctx.currentId, this.model.value, this.ctx.mentions());
       this.input.value = "";
     } catch (error) {
       toast((error as Error).message, "error");
@@ -179,5 +195,63 @@ export class AgentPanel {
 
   focus() {
     this.input.focus();
+  }
+
+  private renderChips() {
+    const mentions = this.ctx.mentions();
+    this.chips.hidden = !mentions.length;
+    this.chips.replaceChildren(
+      ...mentions.map((mention, index) =>
+        h(
+          "span",
+          { class: "context-chip", title: mention.kind === "area" ? "An area you dragged on the slide" : quote(mention.text, 200) },
+          h("span", {}, mentionLabel(this.ctx.deck, mention)),
+          mention.kind === "element" && mention.field !== "media" && mention.text ? h("q", {}, quote(mention.text, 24)) : null,
+          h(
+            "button",
+            { class: "chip-remove", "aria-label": `Remove ${mentionLabel(this.ctx.deck, mention)}`, onclick: () => this.ctx.dropMention(index) },
+            icon("close"),
+          ),
+        ),
+      ),
+    );
+  }
+
+  private commentRow(comment: Comment) {
+    const act = (action: "resolve" | "delete") => this.ctx.api.commentAction(comment.id, action).catch((error: Error) => toast(error.message, "error"));
+    return h(
+      "li",
+      { class: "comment-row" },
+      h("div", { class: "comment-text" }, h("small", {}, commentLabel(this.ctx.deck, comment)), h("span", {}, comment.text)),
+      h("button", { class: "btn quiet icon small", title: "Mark as done", "aria-label": "Mark as done", onclick: () => act("resolve") }, icon("check")),
+      h("button", { class: "btn quiet icon small", title: "Delete comment", "aria-label": "Delete comment", onclick: () => act("delete") }, icon("trash")),
+    );
+  }
+
+  private renderComments() {
+    const open = openComments(this.ctx.comments);
+    this.commentList.hidden = !open.length;
+    if (!open.length) return this.commentList.replaceChildren();
+    this.commentList.replaceChildren(
+      h(
+        "header",
+        {},
+        h("h3", {}, `Comments for the agent (${open.length})`),
+        h(
+          "button",
+          { class: "btn quiet small", disabled: this.ctx.agent.running || !this.ctx.agent.available, onclick: () => this.handleComments() },
+          "Ask the agent to handle them",
+        ),
+      ),
+      h("ul", {}, ...open.map((comment) => this.commentRow(comment))),
+    );
+  }
+
+  private async handleComments() {
+    try {
+      await this.ctx.api.ask("Handle my open comments.", this.ctx.currentId, this.model.value, []);
+    } catch (error) {
+      toast((error as Error).message, "error");
+    }
   }
 }

@@ -3,6 +3,7 @@ import path from "node:path";
 import { newId, type Deck } from "../core/deck.ts";
 import { applyOps, assignMissingIds, type Op } from "../core/ops.ts";
 import { parseDeck, type DeckProblem } from "../core/parse.ts";
+import { Comments, type CommentsEvent } from "./comments.ts";
 import { History, type Actor, type RecordMeta } from "./history.ts";
 import { BRAND, NAME } from "../brand.ts";
 
@@ -10,6 +11,7 @@ export const DECK_FILE = "deck.yaml";
 
 export type DeckEvent =
   | { type: "deck"; rev: number; deck: Deck; warnings: DeckProblem[]; errors: DeckProblem[]; actor: Actor; label: string; canUndo: boolean; canRedo: boolean }
+  | CommentsEvent
   | { type: "agent"; [key: string]: unknown }
   | { type: "share"; [key: string]: unknown };
 
@@ -25,6 +27,7 @@ export class DeckStore {
   readonly file: string;
   readonly dataDir: string;
   readonly history: History;
+  readonly comments: Comments;
   text = "";
   deck: Deck = { title: "", theme: "paper", slides: [] };
   rev = 0;
@@ -42,6 +45,7 @@ export class DeckStore {
     this.dataDir = path.join(dir, BRAND.dataDir);
     mkdirSync(this.dataDir, { recursive: true });
     this.history = new History(this.dataDir);
+    this.comments = new Comments(this.dataDir, (event) => this.emit(event));
     this.load(readFileSync(this.file, "utf8"), { actor: "file", label: "Opened" });
     watchFile(this.file, { interval: WATCH_MS }, () => this.reload());
   }

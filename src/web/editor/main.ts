@@ -2,7 +2,7 @@ import "../styles/app.css";
 import { NAME, SLUG, settingKey } from "../../brand.ts";
 import { THEMES } from "../../core/deck.ts";
 import { api, deckIdFromPath, subscribe, type DeckInfo, type ServerEvent } from "../api.ts";
-import { applyAppearance, h, readSetting, writeSetting } from "../dom.ts";
+import { applyAppearance, h, isTyping, readSetting, writeSetting } from "../dom.ts";
 import { icon, menuButton, openDialog, toast, welcomeDialog } from "../ui.ts";
 import { AgentPanel } from "./agentPanel.ts";
 import { Canvas } from "./canvas.ts";
@@ -13,11 +13,6 @@ import { SlideList } from "./slideList.ts";
 
 const THEME_NAMES: Record<string, string> = { paper: "Paper", night: "Night", signal: "Signal" };
 const APPEARANCES = ["system", "light", "dark"] as const;
-
-function isTyping(target: EventTarget | null) {
-  const el = target as HTMLElement | null;
-  return Boolean(el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)));
-}
 
 function presentUrl(ctx: EditorContext, fromHere: boolean) {
   const visible = ctx.deck.slides.filter((slide) => !slide.hidden);
@@ -122,6 +117,11 @@ function shortcuts(ctx: EditorContext) {
       return;
     }
     if (isTyping(event.target) || mod || event.altKey) return;
+    if (event.key === "/") {
+      event.preventDefault();
+      ctx.compose();
+      return;
+    }
     const index = ctx.currentIndex;
     const slides = ctx.deck.slides;
     if (event.key === "ArrowDown" || event.key === "ArrowRight") ctx.select(slides[Math.min(index + 1, slides.length - 1)]?.id ?? ctx.currentId);
@@ -132,6 +132,7 @@ function shortcuts(ctx: EditorContext) {
 function handleEvent(ctx: EditorContext, event: ServerEvent) {
   if (event.type === "deck") ctx.setSnapshot(event);
   if (event.type === "agent") ctx.setAgent(event);
+  if (event.type === "comments") ctx.setComments(event.comments);
   if (event.type === "share") appendShareLog(event.line);
 }
 

@@ -1,7 +1,9 @@
 import { NAME } from "../brand.ts";
+import type { Comment } from "../core/comments.ts";
 import type { Deck } from "../core/deck.ts";
 import type { Op } from "../core/ops.ts";
 import type { DeckProblem } from "../core/parse.ts";
+import type { Mention } from "../core/selection.ts";
 
 export type DeckSnapshot = {
   type: "deck";
@@ -19,6 +21,7 @@ export type AgentItem = { kind: "text"; text: string } | { kind: "tool"; id: str
 export type Turn = {
   id: string;
   prompt: string;
+  mentions?: string[];
   at: number;
   status: "running" | "done" | "error" | "stopped";
   items: AgentItem[];
@@ -30,9 +33,10 @@ export type Turn = {
 export type AgentState = { type: "agent"; running: boolean; turns: Turn[]; available: boolean; models: { id: string; name: string }[] };
 export type ShareState = { hash: string; url?: string; publishedAt?: number; includeNotes: boolean };
 export type Settings = { shareDomain?: string; cloudflareAccountId?: string };
-export type DeckInfo = DeckSnapshot & { id: string; dir: string; agent: AgentState; share: ShareState; settings: Settings };
+export type CommentsState = { type: "comments"; comments: Comment[] };
+export type DeckInfo = DeckSnapshot & { id: string; dir: string; agent: AgentState; share: ShareState; settings: Settings; comments: Comment[] };
 
-export type ServerEvent = DeckSnapshot | AgentState | { type: "share"; line: string };
+export type ServerEvent = DeckSnapshot | AgentState | CommentsState | { type: "share"; line: string };
 
 export async function api<T = unknown>(url: string, body?: unknown): Promise<T> {
   const res = await fetch(
@@ -53,7 +57,9 @@ export const deckApi = (id: string) => {
     redo: () => api(`${base}/redo`, {}),
     history: () => api<{ cursor: number; entries: { n: number; at: number; actor: string; label: string }[] }>(`${base}/history`),
     restore: (n: number) => api(`${base}/history/${n}/restore`, {}),
-    ask: (prompt: string, slideId: string | undefined, model: string) => api(`${base}/agent`, { prompt, slideId, model }),
+    ask: (prompt: string, slideId: string | undefined, model: string, mentions: Mention[]) => api(`${base}/agent`, { prompt, slideId, model, mentions }),
+    comment: (text: string, targets: Mention[]) => api<Comment>(`${base}/comments`, { text, targets }),
+    commentAction: (id: string, action: "resolve" | "reopen" | "delete") => api(`${base}/comments/${encodeURIComponent(id)}/${action}`, {}),
     stop: () => api(`${base}/agent/stop`, {}),
     newChat: () => api(`${base}/agent/new`, {}),
     revertTurn: (turn: string) => api(`${base}/agent/turns/${turn}/revert`, {}),

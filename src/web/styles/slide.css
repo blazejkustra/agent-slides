@@ -279,10 +279,11 @@
 .pd-media img,
 .pd-media video {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: calc((100% - var(--media-size, 100%)) / 2);
+  width: var(--media-size, 100%);
+  height: var(--media-size, 100%);
   object-fit: contain;
+  object-position: var(--media-focus, 50% 50%);
   display: block;
 }
 .pd-media.fit-cover img,

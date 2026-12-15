@@ -70,13 +70,23 @@ function placeholderFor(field: string) {
   return names[field] ?? field;
 }
 
+function mediaStyle(slide: Slide): string | undefined {
+  const rules = [slide.focus ? `--media-focus: ${slide.focus}` : "", slide.size ? `--media-size: ${slide.size}%` : ""].filter(Boolean);
+  return rules.length ? rules.join("; ") : undefined;
+}
+
 function mediaElement(slide: Slide, options: RenderOptions, step?: number) {
   const src = slide.media ?? "";
   if (!src) {
     return options.editable ? h("div", { class: "pd-media pd-media-empty", "data-media": "1" }, "Drop an image or video here") : null;
   }
   const url = mediaUrl(src, options.assetBase);
-  const attrs = { class: `pd-media fit-${slide.fit ?? (slide.layout === "title" ? "cover" : "contain")}`, "data-media": "1", "data-step": step };
+  const attrs = {
+    class: `pd-media fit-${slide.fit ?? (slide.layout === "title" ? "cover" : "contain")}`,
+    "data-media": "1",
+    "data-step": step,
+    style: mediaStyle(slide),
+  };
   if (!isVideo(src)) return h("div", attrs, h("img", { src: url, alt: slide.caption ?? "", draggable: "false" }));
   const video = h("video", { src: options.playVideo ? url : `${url}#t=0.5`, playsinline: true, loop: true, preload: "auto" });
   video.muted = !slide.sound || !options.playVideo;

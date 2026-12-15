@@ -6,7 +6,9 @@ import path from "node:path";
 import { createSdkMcpServer, query, tool, type CanUseTool, type HookCallback, type SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import { parseDeck } from "../core/parse.ts";
+import { commentLines } from "../core/comments.ts";
 import { changedSlideCount, revertOps } from "../core/revert.ts";
+import { mentionLabel, selectionLines, type Mention } from "../core/selection.ts";
 import { AGENT_SYSTEM, turnPrompt } from "./agentPrompt.ts";
 import { slidePictures } from "./export.ts";
 import type { DeckStore } from "./store.ts";
@@ -17,6 +19,7 @@ export type AgentItem = { kind: "text"; text: string } | { kind: "tool"; id: str
 export type Turn = {
   id: string;
   prompt: string;
+  mentions?: string[];
   at: number;
   status: "running" | "done" | "error" | "stopped";
   items: AgentItem[];
@@ -41,7 +44,7 @@ const SECRET_PATH =
 const READ_TOOLS = new Set(["Read", "Glob", "Grep"]);
 const WRITE_TOOLS = new Set(["Edit", "Write"]);
 const ownTool = (name: string) => `mcp__${BRAND.mcpServer}__${name}`;
-const FREE_TOOLS = new Set(["WebSearch", "WebFetch", "TodoWrite", ownTool("look_at_slides"), ownTool("check_deck")]);
+const FREE_TOOLS = new Set(["WebSearch", "WebFetch", "TodoWrite", ownTool("look_at_slides"), ownTool("check_deck"), ownTool("resolve_comment")]);
 const ERROR_CHARS = 400;
 
 export function findClaude(): string | undefined {
@@ -122,6 +125,7 @@ export function toolLabel(deckDir: string, name: string, input: Record<string, u
   if (name === "TodoWrite") return "Updated its plan";
   if (name === ownTool("look_at_slides")) return `Looked at slide ${(input.slides as number[] | undefined)?.join(", ") ?? ""}`;
   if (name === ownTool("check_deck")) return "Checked the deck";
+  if (name === ownTool("resolve_comment")) return `Resolved a comment: ${String(input.reply ?? "")}`;
   return name;
 }
 
@@ -201,10 +205,20 @@ export class DeckAgent {
     return dir;
   }
 
-  send(prompt: string, options: { slideId?: string; model?: string }) {
+  send(prompt: string, options: { slideId?: string; model?: string; mentions?: Mention[] }) {
     if (this.running) throw new Error("The agent is still working on your last message");
     if (this.store.errors.length) throw new Error(`deck.yaml has an error the agent can't see past yet: ${this.store.errors[0].message}`);
-    const turn: Turn = { id: randomUUID().slice(0, 8), prompt, at: Date.now(), status: "running", items: [], model: options.model || undefined };
+    const deck = this.store.deck;
+    const mentions = options.mentions ?? [];
+    const turn: Turn = {
+      id: randomUUID().slice(0, 8),
+      prompt,
+      at: Date.now(),
+      status: "running",
+      items: [],
+      model: options.model || undefined,
+      ...(mentions.length ? { mentions: mentions.map((mention) => mentionLabel(deck, mention)) } : {}),
+    };
     writeFileSync(path.join(this.turnsDir(), `${turn.id}-before.yaml`), this.store.text);
     const slides = this.store.deck.slides;
     const index = slides.findIndex((slide) => slide.id === options.slideId);
@@ -213,6 +227,8 @@ export class DeckAgent {
       slideId: options.slideId,
       slideCount: slides.length,
       manualEdits: this.manualEditsSinceLastTurn(),
+      selection: selectionLines(deck, mentions),
+      comments: commentLines(deck, this.store.comments.all()),
     });
     this.saved.lastHistoryN = this.store.history.current()?.n;
     this.saved.turns.push(turn);
@@ -256,6 +272,19 @@ export class DeckAgent {
             if (!valid.length) return { content: [{ type: "text", text: `The deck has ${store.deck.slides.length} slides.` }], isError: true };
             const pictures = await slidePictures(baseUrl(), store, valid);
             return { content: pictures.map((png) => ({ type: "image" as const, data: png.toString("base64"), mimeType: "image/png" })) };
+          },
+        ),
+        tool(
+          "resolve_comment",
+          "Mark one of the user's comments as dealt with, with a one line reply saying what you did.",
+          { id: z.string(), reply: z.string().min(1).max(300) },
+          async ({ id, reply }) => {
+            try {
+              store.comments.resolve(id, "agent", reply);
+              return { content: [{ type: "text", text: `Comment ${id} is resolved.` }] };
+            } catch (error) {
+              return { content: [{ type: "text", text: (error as Error).message }], isError: true };
+            }
           },
         ),
         tool("check_deck", "Check that deck.yaml parses and list any problems.", {}, async () => {

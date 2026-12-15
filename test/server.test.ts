@@ -147,3 +147,18 @@ test("import keeps words apart across block-like elements and joins inline ones"
   assert.equal(deck.slides[0].title, "Mobile & AI meet-up Berlin");
   assert.deepEqual(deck.slides[0].bullets, ["18:30 Welcome", "Spend time on the story, always"]);
 });
+
+test("comments are saved next to the deck, resolved and announced", () => {
+  const store = sampleStore();
+  const events: string[] = [];
+  store.subscribe((event) => events.push(event.type));
+  const comment = store.comments.add("Too long", [{ kind: "element", slide: "quote", field: "text", text: "x" }]);
+  store.comments.resolve(comment.id, "agent", "Cut it to six words");
+  const saved = JSON.parse(readFileSync(path.join(store.dataDir, "comments.json"), "utf8"));
+  assert.equal(saved.comments[0].resolved.by, "agent");
+  assert.equal(saved.comments[0].resolved.reply, "Cut it to six words");
+  assert.deepEqual(events, ["comments", "comments"]);
+  store.comments.remove(comment.id);
+  assert.equal(store.comments.all().length, 0);
+  assert.throws(() => store.comments.resolve("nope", "you"));
+});

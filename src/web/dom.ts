@@ -61,6 +61,11 @@ export function writeSetting(key: string, value: string) {
   } catch {}
 }
 
+export function isTyping(target: EventTarget | null) {
+  const el = target as HTMLElement | null;
+  return Boolean(el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)));
+}
+
 export function applyAppearance() {
   const choice = readSetting(settingKey("appearance"));
   if (choice === "light" || choice === "dark") document.documentElement.dataset.theme = choice;

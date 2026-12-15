@@ -17,6 +17,8 @@ export type Slide = {
   media?: string;
   caption?: string;
   fit?: "cover" | "contain";
+  focus?: string;
+  size?: number;
   sound?: boolean;
   code?: string;
   language?: string;
@@ -58,6 +60,14 @@ export const LAYOUT_NAMES: Record<Layout, string> = {
   split: "Bullets and media",
   code: "Code",
 };
+
+export const FOCUS_PATTERN = /^(\d{1,3})% (\d{1,3})%$/;
+export const MIN_MEDIA_SIZE = 10;
+
+export function focusPoint(focus: string | undefined): [number, number] {
+  const match = FOCUS_PATTERN.exec(focus ?? "");
+  return match ? [Math.min(100, Number(match[1])), Math.min(100, Number(match[2]))] : [50, 50];
+}
 
 const VIDEO_EXT = /\.(mp4|webm|mov|m4v)(\?.*)?$/i;
 export const isVideo = (src: string) => VIDEO_EXT.test(src);
