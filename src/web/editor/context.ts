@@ -38,8 +38,12 @@ export class EditorContext {
     this.share = info.share;
     this.settings = info.settings;
     this.comments = info.comments ?? [];
-    const fromHash = new URLSearchParams(location.hash.slice(1)).get("slide");
-    this.currentId = info.deck.slides.find((slide) => slide.id === fromHash)?.id ?? info.deck.slides[0]?.id ?? "";
+    this.currentId = this.slideInHash() ?? info.deck.slides[0]?.id ?? "";
+  }
+
+  slideInHash() {
+    const id = new URLSearchParams(location.hash.slice(1)).get("slide");
+    return this.deck.slides.find((slide) => slide.id === id)?.id;
   }
 
   get deck(): Deck {

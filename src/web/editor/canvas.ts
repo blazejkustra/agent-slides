@@ -195,7 +195,8 @@ export class Canvas {
       return;
     }
     this.makeEditable(el);
-    el.focus();
+    if (document.activeElement === el) this.onFocusIn(el);
+    else el.focus();
     if (point) placeCaretAt(el, point.x, point.y);
   }
 

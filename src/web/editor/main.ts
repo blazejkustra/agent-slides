@@ -127,6 +127,10 @@ function shortcuts(ctx: EditorContext) {
     if (event.key === "ArrowDown" || event.key === "ArrowRight") ctx.select(slides[Math.min(index + 1, slides.length - 1)]?.id ?? ctx.currentId);
     if (event.key === "ArrowUp" || event.key === "ArrowLeft") ctx.select(slides[Math.max(index - 1, 0)]?.id ?? ctx.currentId);
   });
+  window.addEventListener("hashchange", () => {
+    const id = ctx.slideInHash();
+    if (id) ctx.select(id);
+  });
 }
 
 function handleEvent(ctx: EditorContext, event: ServerEvent) {
