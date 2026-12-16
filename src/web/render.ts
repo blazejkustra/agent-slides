@@ -218,12 +218,28 @@ function overflows(el: HTMLElement) {
   return overflowsBox(el) || [...el.querySelectorAll(FIT_BOXES)].some(overflowsBox);
 }
 
+function fontOf(el: Element) {
+  const style = getComputedStyle(el);
+  return `${style.fontStyle} ${style.fontWeight} 16px ${style.fontFamily}`;
+}
+
+function refitWhenFontsLoad(el: HTMLElement) {
+  const code = el.querySelector("pre, code");
+  const fonts = [el, ...(code ? [code] : [])].map(fontOf).filter((font) => !document.fonts.check(font));
+  if (!fonts.length) return;
+  Promise.all(fonts.map((font) => document.fonts.load(font)))
+    .then(() => {
+      if (fonts.every((font) => document.fonts.check(font))) fitText(el);
+    })
+    .catch(() => {});
+}
+
 export function fitText(el: HTMLElement, retry = true) {
   if (!el.isConnected) {
     if (retry) requestAnimationFrame(() => fitText(el, false));
     return;
   }
-  if (document.fonts.status !== "loaded") document.fonts.ready.then(() => fitText(el));
+  refitWhenFontsLoad(el);
   let fit = 1;
   el.style.setProperty("--fit", "1");
   while (overflows(el) && fit > MIN_FIT) {
