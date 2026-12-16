@@ -14,15 +14,18 @@ import { appearance, presentFlows, viewerFlows } from "./verify/present.ts";
 import { WORKER_BASE, buildShare, rangeRequests, startWorker, stopWorker, type WorkerDev } from "./verify/share.ts";
 import { smokeFlows } from "./verify/smoke.ts";
 
-const ENGINES: Record<string, () => Promise<Browser>> = {
-  chromium: () => chromium.launch(),
-  firefox: () => firefox.launch(),
-  webkit: () => webkit.launch(),
-  chrome: () => chromium.launch({ channel: "chrome" }),
-};
+const ENGINE_STEP_MS = 5 * 60_000;
 
 const flag = (name: string) => process.argv.includes(`--${name}`);
 const option = (name: string) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.split("=")[1];
+const firefoxServer = option("firefox-server");
+
+const ENGINES: Record<string, () => Promise<Browser>> = {
+  chromium: () => chromium.launch(),
+  firefox: () => (firefoxServer ? firefox.connect(firefoxServer, { exposeNetwork: "<loopback>" }) : firefox.launch()),
+  webkit: () => webkit.launch(),
+  chrome: () => chromium.launch({ channel: "chrome" }),
+};
 const engines = option("engines")?.split(",") ?? Object.keys(ENGINES);
 
 let server: ChildProcess;
@@ -49,13 +52,14 @@ async function launch(engine: string) {
 async function engineFlows(engine: string, home: string, worker?: WorkerDev) {
   const browser = await launch(engine);
   if (!browser) return;
+  const engineStep = (name: string, run: () => Promise<unknown>) => step(`${engine}: ${name}`, run, ENGINE_STEP_MS);
   try {
-    await step(`${engine}: editor`, () => editorFlows(browser, engine, home));
+    await engineStep("editor", () => editorFlows(browser, engine, home));
     await resetDeck(home);
-    await step(`${engine}: present`, () => presentFlows(browser, engine));
-    await step(`${engine}: shared page`, () => viewerFlows(browser, engine, `${BASE}/shared/${DECK}/`, "shared-local"));
-    if (worker) await step(`${engine}: shared worker`, () => viewerFlows(browser, engine, `${WORKER_BASE}/`, "shared-worker"));
-    await step(`${engine}: appearance`, () => appearance(browser, engine));
+    await engineStep("present", () => presentFlows(browser, engine));
+    await engineStep("shared page", () => viewerFlows(browser, engine, `${BASE}/shared/${DECK}/`, "shared-local"));
+    if (worker) await engineStep("shared worker", () => viewerFlows(browser, engine, `${WORKER_BASE}/`, "shared-worker"));
+    await engineStep("appearance", () => appearance(browser, engine));
   } finally {
     await browser.close();
   }

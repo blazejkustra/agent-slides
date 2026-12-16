@@ -13,8 +13,12 @@ export const PORT = 4391;
 export const BASE = `http://127.0.0.1:${PORT}`;
 export const DECK = "tour";
 export const SAMPLE = path.join(root, "samples", "demo");
-export const MOD = process.platform === "darwin" ? "Meta" : "Control";
-export const END_KEY = process.platform === "darwin" ? "Meta+ArrowDown" : "Control+End";
+export const MOD = "ControlOrMeta";
+
+export async function endKey(page: Page) {
+  const mac = await page.evaluate(() => navigator.platform.startsWith("Mac"));
+  return mac ? "Meta+ArrowDown" : "Control+End";
+}
 
 const results: string[] = [];
 
@@ -31,11 +35,22 @@ export function skip(what: string) {
   process.stdout.write(`${line}\n`);
 }
 
-export async function step(name: string, run: () => Promise<unknown>) {
+function stalled(ms: number) {
+  let timer: NodeJS.Timeout | undefined;
+  const promise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`no result after ${ms / 60_000} minutes`)), ms);
+  });
+  return { promise, clear: () => clearTimeout(timer) };
+}
+
+export async function step(name: string, run: () => Promise<unknown>, limitMs?: number) {
+  const limit = limitMs ? stalled(limitMs) : undefined;
   try {
-    await run();
+    await (limit ? Promise.race([run(), limit.promise]) : run());
   } catch (error) {
     check(false, `${name} stopped early: ${(error as Error).message.split("\n")[0]}`);
+  } finally {
+    limit?.clear();
   }
 }
 

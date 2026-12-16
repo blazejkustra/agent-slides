@@ -1,6 +1,6 @@
 import path from "node:path";
 import type { Browser, Locator, Page } from "playwright";
-import { SAMPLE, chips, check, newPage, openEditor, resetDeck, settle, shot, slideOf, step, until, END_KEY, MOD } from "./harness.ts";
+import { SAMPLE, chips, check, newPage, openEditor, resetDeck, settle, shot, slideOf, step, until, endKey, MOD } from "./harness.ts";
 
 const SELECT_ALL = `${MOD}+A`;
 const stage = (page: Page, selector: string) => page.locator(`.canvas-stage ${selector}`);
@@ -70,7 +70,7 @@ async function bulletSplit(page: Page, home: string, engine: string) {
   const original = slideOf(home, "what")?.bullets ?? [];
   const bullet = stage(page, ".pd-bullets li").nth(1);
   await bullet.dblclick();
-  await page.keyboard.press(END_KEY);
+  await page.keyboard.press(await endKey(page));
   await page.keyboard.press("Enter");
   await page.keyboard.type("A bullet added by hand");
   await page.keyboard.press("Escape");
@@ -157,10 +157,10 @@ async function notesAndSlideTogether(page: Page, home: string, engine: string, d
   await page.keyboard.type("Typed on the slide");
   const notes = page.locator(".notes-text");
   await notes.click();
-  await notes.press(END_KEY);
+  await notes.press(await endKey(page));
   await page.keyboard.type(" [typed in the notes]");
   await stage(page, ".pd-bullets li").first().dblclick();
-  await page.keyboard.press(END_KEY);
+  await page.keyboard.press(await endKey(page));
   await page.keyboard.type(" again");
   await page.keyboard.press("Escape");
   const both = await until("slide and notes", () => {
