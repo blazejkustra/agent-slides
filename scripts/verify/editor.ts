@@ -202,12 +202,14 @@ async function areaAndComments(page: Page, engine: string, dir: string) {
   check(picked.length === 1 && picked[0].startsWith("Slide 5, area"), `${engine}: dragging on the slide selects an area (${picked.join(" | ")})`);
   check((await page.locator(".sel-box.is-inside").count()) >= 1, `${engine}: elements inside the area are outlined`);
   await shot(page, dir, "area");
+  const markers = page.locator(".sel-marker");
+  const before = await markers.count();
   await page.keyboard.press("c");
   await page.keyboard.type("This picture needs a caption");
   await page.keyboard.press("Enter");
   check(
-    await until("comment marker", async () => (await page.locator(".sel-marker").count()) === 1),
-    `${engine}: the comment shows as a numbered marker on the slide`,
+    await until("comment marker", async () => (await markers.count()) === before + 1),
+    `${engine}: the comment shows as a numbered marker on the slide (${before} before, ${await markers.count()} after)`,
   );
   check((await page.locator(".comment-row").count()) >= 1, `${engine}: the comment is listed for the agent`);
   await shot(page, dir, "area-comment");
