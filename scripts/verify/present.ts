@@ -19,7 +19,6 @@ export async function presentFlows(browser: Browser, engine: string) {
   await page.keyboard.press("?");
 
   const [presenter] = await Promise.all([page.waitForEvent("popup"), page.keyboard.press("s")]);
-  await presenter.setViewportSize({ width: 1280, height: 800 });
   await presenter.waitForSelector(".p-current .pd-slide");
   await settle(500);
   await presenter.keyboard.press("ArrowRight");
