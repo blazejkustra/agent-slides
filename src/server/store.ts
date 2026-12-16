@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, unwatchFile, watchFile, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, unwatchFile, watchFile, writeFileSync } from "node:fs";
 import path from "node:path";
 import { newId, type Deck } from "../core/deck.ts";
 import { applyOps, assignMissingIds, type Op } from "../core/ops.ts";
@@ -8,6 +8,12 @@ import { History, type Actor, type RecordMeta } from "./history.ts";
 import { BRAND, NAME } from "../brand.ts";
 
 export const DECK_FILE = "deck.yaml";
+
+function writeAtomically(file: string, text: string) {
+  const temp = path.join(path.dirname(file), `.${path.basename(file)}.${process.pid}.tmp`);
+  writeFileSync(temp, text);
+  renameSync(temp, file);
+}
 
 export type DeckEvent =
   | { type: "deck"; rev: number; deck: Deck; warnings: DeckProblem[]; errors: DeckProblem[]; actor: Actor; label: string; canUndo: boolean; canRedo: boolean }
@@ -109,7 +115,7 @@ export class DeckStore {
   }
 
   private write(text: string, meta: RecordMeta) {
-    writeFileSync(this.file, text);
+    writeAtomically(this.file, text);
     this.load(text, meta);
   }
 
@@ -144,7 +150,7 @@ export class DeckStore {
   }
 
   private restoreText(text: string, meta: RecordMeta) {
-    writeFileSync(this.file, text);
+    writeAtomically(this.file, text);
     const result = parseDeck(text);
     this.text = text;
     if (result.ok) {
