@@ -105,7 +105,7 @@ export class AgentPanel {
         h(
           "p",
           {},
-          `${NAME}'s agent runs your own Claude Code. Install it with `,
+          "The agent runs your own Claude Code. Install it with ",
           h("code", {}, "npm install -g @anthropic-ai/claude-code"),
           ", run ",
           h("code", {}, "claude"),

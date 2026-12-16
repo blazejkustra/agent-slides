@@ -1,26 +1,38 @@
-# Podium
+# Agent Slides
 
 A slide deck editor that runs your own Claude Code: point at anything on a slide, say what you want, and watch the change land.
 
-![The editor on the slide "What Podium does": the title is selected with an outline, handles and a toolbar, and shows as a chip on the agent prompt; above it, the agent's turn shortened the selected bullet 4 to "Export or share" and moved the detail into the speaker notes under the slide](docs/hero.png)
+![The editor on the slide "What Agent Slides does": the title is selected with an outline, handles and a toolbar, and shows as a chip on the agent prompt; above it, the agent's turn shortened the selected bullet 4 to "Export or share" and moved the detail into the speaker notes under the slide](docs/hero.png)
 
-Every deck is a folder with one readable `deck.yaml`. Open it in any editor, keep it in git, and the app picks up your changes live. Podium is MIT licensed and runs on your machine; nothing is hosted for you.
+Every deck is a folder with one readable `deck.yaml`. Open it in any editor, keep it in git, and the app picks up your changes live. Agent Slides is MIT licensed and runs on your machine; nothing is hosted for you.
+
+If Agent Slides is useful to you, [star it on GitHub](https://github.com/blazejkustra/agent-slides): it helps other people find it.
+
+## What it does
+
+- **An agent that edits with you.** Select a title, a bullet, an image or a range of your notes, say "make this shorter", and your own Claude Code changes exactly that. Every turn can be undone in one click. See [Talk to the agent](#talk-to-the-agent).
+- **Comments for the agent.** Pin notes like "check this claim" to anything on a slide, then ask the agent to work through them.
+- **Editing by hand.** Type on the slide, drop in images and videos, crop and resize them, write speaker notes with `[click]` cues and planned times. See [Edit by hand](#edit-by-hand).
+- **A presenter window.** Fullscreen slides on the projector, with your notes, the next build, a timer and a clock on your laptop. See [Present](#present).
+- **PDF export.** Slides alone, or an A4 handout with the notes. See [Export a PDF](#export-a-pdf).
+- **Read-only links.** Publish a deck to your own Cloudflare account at a random address. See [Share a read-only link](#share-a-read-only-link).
+- **A plain file format.** One YAML file per deck that people and agents read and diff easily. See [The deck format](#the-deck-format).
 
 ## Quick start
 
 ```sh
-git clone https://github.com/blazejkustra/podium
-cd podium
+git clone https://github.com/blazejkustra/agent-slides
+cd agent-slides
 pnpm install && pnpm start
 ```
 
-The app opens at http://127.0.0.1:4321. Decks live in `~/Podium` (change it with `pnpm start --home <folder>` or `PODIUM_HOME`). The first time, Podium adds a short tour deck that explains itself.
+The app opens at http://127.0.0.1:4321. Decks live in `~/Agent Slides` (change it with `pnpm start --home <folder>` or `AGENT_SLIDES_HOME`). The first time, Agent Slides adds a short tour deck that explains itself.
 
 ## Requirements
 
 - **Node 24** and **pnpm**.
-- **[Claude Code](https://claude.com/claude-code)**, installed and signed in, for the agent. Podium runs your own `claude` with whatever sign-in it already has (a Claude subscription, an API key, Bedrock or Vertex AI), and usage is billed the way your Claude Code usage normally is. Everything else works without it.
-- **Chrome or Chromium** for PDF export and for the agent's slide previews. Podium uses Google Chrome when it is installed and falls back to Playwright's Chromium (`pnpm exec playwright install chromium`). Set `PODIUM_CHROME` to use a specific browser.
+- **[Claude Code](https://claude.com/claude-code)**, installed and signed in, for the agent. Agent Slides runs your own `claude` with whatever sign-in it already has (a Claude subscription, an API key, Bedrock or Vertex AI), and usage is billed the way your Claude Code usage normally is. Everything else works without it.
+- **Chrome or Chromium** for PDF export and for the agent's slide previews. Agent Slides uses Google Chrome when it is installed and falls back to Playwright's Chromium (`pnpm exec playwright install chromium`). Set `AGENT_SLIDES_CHROME` to use a specific browser.
 
 ## Talk to the agent
 
@@ -43,7 +55,7 @@ The agent panel on the right edits the deck for you. Ask for anything from "tigh
 - **Speaker notes** sit under the slide. Write `[click]` where you advance a build; other `[brackets]` are stage directions and show dimmed. Set a planned time per slide and the presenter timer tells you if you are ahead or behind.
 - **Builds**: tick Builds to reveal bullets one click at a time. Code slides step through `highlight` ranges.
 - **Undo, Redo and History** (Cmd+Z, Shift+Cmd+Z, the clock button) cover every change, from you, the agent, or another editor.
-- **Import HTML deck** on the home page turns an HTML slide deck (one `<section>` per slide, notes in `<aside class="notes">`) into a Podium deck. Text, notes, timings and the first image or video of each slide come across. Custom layouts and scripted visuals stay behind.
+- **Import HTML deck** on the home page turns an HTML slide deck (one `<section>` per slide, notes in `<aside class="notes">`) into an Agent Slides deck. Text, notes, timings and the first image or video of each slide come across. Custom layouts and scripted visuals stay behind.
 
 ## Present
 
@@ -61,9 +73,9 @@ To set it up once:
 
 1. Add a domain to Cloudflare (any domain whose DNS is on Cloudflare).
 2. Sign in to Wrangler: `npx wrangler login`.
-3. In Podium, open **Share**, then **Set up publishing**, and enter the domain. Add your Cloudflare account ID if your login has more than one account.
+3. In Agent Slides, open **Share**, then **Set up publishing**, and enter the domain. Add your Cloudflare account ID if your login has more than one account.
 
-Settings are stored in `~/.podium/settings.json`, outside your decks. You can also set `PODIUM_SHARE_DOMAIN` and `CLOUDFLARE_ACCOUNT_ID` in the environment. **Preview locally** shows the shared page before you publish. Hidden slides are never published, and notes go out only when you tick the box.
+Settings are stored in `~/.agent-slides/settings.json`, outside your decks. You can also set `AGENT_SLIDES_SHARE_DOMAIN` and `CLOUDFLARE_ACCOUNT_ID` in the environment. **Preview locally** shows the shared page before you publish. Hidden slides are never published, and notes go out only when you tick the box.
 
 ## Keyboard shortcuts
 
@@ -98,13 +110,13 @@ While presenting:
 
 ```yaml
 title: Talks you build by talking
-author: Podium sample deck
+author: Agent Slides sample deck
 theme: paper # paper, night or signal
 
 slides:
-  - id: what # stable id; Podium and the agent address slides by it
+  - id: what # stable id; Agent Slides and the agent address slides by it
     layout: bullets
-    title: What Podium does
+    title: What Agent Slides does
     build: true # one bullet per click
     bullets:
       - You describe the change, the agent edits the deck
@@ -128,11 +140,11 @@ slides:
 
 Any slide can also have `notes`, `time`, `build` and `hidden`. Slides with media can set `focus` (the crop point, such as `"30% 50%"`) and `size` (10 to 99, a percentage of the space). Text supports `**bold**`, `*italic*`, `` `code` ``, `==highlight==` and `[links](https://…)`. Media paths are relative to the deck folder, usually `assets/`.
 
-Podium keeps its own data (history, agent chat, comments, share state) in the deck's `.podium/` folder. Add it to `.gitignore` if you keep decks in git.
+Agent Slides keeps its own data (history, agent chat, comments, share state) in the deck's `.agent-slides/` folder. Add it to `.gitignore` if you keep decks in git.
 
 ## What leaves your machine
 
-Podium sends data off your machine only through these two features, and only when you use them:
+Agent Slides sends data off your machine only through these two features, and only when you use them:
 
 - **The agent** runs your own Claude Code, which sends Anthropic (or the cloud provider you use with it) your prompts, the deck's text and notes, and the slide previews it renders, under that account and its terms.
 - **Share** uploads the published copy of the deck to your Cloudflare account.
@@ -147,12 +159,20 @@ pnpm test              # typecheck and unit tests
 pnpm lint
 pnpm format:check
 pnpm verify            # drive the built app in Chromium, WebKit, Firefox and Chrome; output in test-output/
-pnpm verify --ios      # also play a shared video in Safari on a fresh iOS simulator (macOS)
+pnpm verify --ios      # also play a shared video in Safari on a fresh simulator for every installed iOS runtime (macOS)
 pnpm verify --agent    # also run real agent turns with your Claude Code sign-in
 pnpm verify --smoke    # the short Chromium run CI uses
 ```
 
-`pnpm verify` serves the share copy through `npx wrangler@4 dev` and reads PDFs back with poppler (`pdftoppm`, `pdftotext`) when it is installed. See [planning/DECISIONS.md](planning/DECISIONS.md) for why Podium is built the way it is.
+If Firefox cannot start on your machine, run it in Docker and pass `--firefox-server`:
+
+```sh
+docker run --rm -d --init --ipc=host -p 127.0.0.1:3999:3000 mcr.microsoft.com/playwright:v1.66.0-noble \
+  /bin/sh -c "cd /tmp && npx -y playwright@1.66.0 run-server --port 3000 --host 0.0.0.0"
+pnpm verify --firefox-server=ws://127.0.0.1:3999/
+```
+
+`pnpm verify` serves the share copy through `npx wrangler@4 dev` and reads PDFs back with poppler (`pdftoppm`, `pdftotext`) when it is installed. See [planning/DECISIONS.md](planning/DECISIONS.md) for why Agent Slides is built the way it is.
 
 The name lives in `src/brand.ts`. To rename the project, run `node scripts/rename.ts "New Name"` and commit the result.
 

@@ -1,20 +1,20 @@
 title: Talks you build by talking
-author: Podium sample deck
+author: Agent Slides sample deck
 theme: paper
 slides:
   - id: open
     layout: title
     title: Talks you build by talking
-    subtitle: A ten minute tour of Podium
+    subtitle: A ten minute tour of Agent Slides
     time: 40
     notes: |
       - [Holding slide while people sit down. The timer starts when you leave this slide.]
-      - Hi everyone, this deck was made in Podium, and it explains itself
+      - Hi everyone, this deck was made in Agent Slides, and it explains itself
       - Everything you see is one text file and an agent that edits it [Right]
 
   - id: what
     layout: bullets
-    title: What Podium does
+    title: What Agent Slides does
     build: true
     bullets:
       - You describe the change, the agent edits the deck
@@ -32,7 +32,7 @@ slides:
   - id: quote
     layout: statement
     text: Spend your time on the **story** and let the agent move the boxes.
-    author: The idea behind Podium
+    author: The idea behind Agent Slides
     time: 30
     notes: |
       - [Pause, let it land.]

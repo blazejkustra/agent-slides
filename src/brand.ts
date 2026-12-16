@@ -1,5 +1,5 @@
-export const NAME = "Podium";
-export const SLUG = "podium";
+export const NAME = "Agent Slides";
+export const SLUG = "agent-slides";
 export const VERSION = "0.1.0";
 
 const ENV_PREFIX = SLUG.toUpperCase().replace(/[^A-Z0-9]+/g, "_");

@@ -44,7 +44,7 @@ async function shorterQuote(page: Page, home: string) {
     after !== before && after.length < before.length && /story/i.test(after),
     `agent shorter: only the selected text got shorter ("${before}" to "${after}")`,
   );
-  check(slideOf(home, "what")?.title === "What Podium does", "agent shorter: other slides were left alone");
+  check(slideOf(home, "what")?.title === "What Agent Slides does", "agent shorter: other slides were left alone");
   const undo = turn.getByRole("button", { name: "Undo these changes" });
   if (!(await undo.count())) return check(false, "agent shorter: the turn offers Undo these changes");
   await undo.click();

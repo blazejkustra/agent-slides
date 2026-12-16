@@ -1,8 +1,8 @@
 {
-  "name": "podium",
+  "name": "agent-slides",
   "version": "0.1.0",
   "private": true,
-  "description": "Podium, an open-source presentation maker you guide with an AI agent.",
+  "description": "Agent Slides, an open-source presentation maker you guide with an AI agent.",
   "license": "MIT",
   "type": "module",
   "scripts": {

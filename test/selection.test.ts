@@ -28,12 +28,12 @@ test("element ids and labels name the slide and the field", () => {
 test("selection lines give the agent ids, slide numbers and current text", () => {
   const { deck } = deckOf(demo);
   const mentions: Mention[] = [
-    { kind: "element", slide: "what", field: "title", text: "What Podium does" },
+    { kind: "element", slide: "what", field: "title", text: "What Agent Slides does" },
     { kind: "area", slide: "loop", box: { x: 1000, y: 200, w: 700, h: 600 }, elements: [{ slide: "loop", field: "media" }] },
     { kind: "notes", slide: "quote", start: 2, end: 22, text: deck.slides[2].notes!.slice(2, 22) },
   ];
   const lines = selectionLines(deck, mentions).join("\n");
-  assert.match(lines, /what\.title \(title on slide 2, layout bullets\): "What Podium does"/);
+  assert.match(lines, /what\.title \(title on slide 2, layout bullets\): "What Agent Slides does"/);
   assert.match(lines, /an area of slide 5 \(id "loop"\), x 1000 to 1700, y 200 to 800/);
   assert.match(lines, /loop\.media \(image on slide 5, layout split\): "assets\/loop\.svg"/);
   assert.match(lines, /quote\.notes, characters 2 to 22 of the speaker notes of slide 3/);

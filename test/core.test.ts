@@ -90,7 +90,7 @@ test("reverting a turn keeps edits the user made afterwards", () => {
   applyOps(currentDoc, revertOps(before, after, current));
   const reverted = parsed(String(currentDoc)).deck;
   const slide = (id: string) => reverted.slides.find((s) => s.id === id);
-  assert.equal(slide("what")?.title, "What Podium does");
+  assert.equal(slide("what")?.title, "What Agent Slides does");
   assert.equal(slide("quote")?.text, "User rewrote it");
   assert.equal(slide("agnt"), undefined);
   assert.equal(slide("keys")?.title, "Keys worth remembering");
