@@ -10,7 +10,7 @@ import {
   dmgBuilderArgs,
   isMachO,
   notaryCheckArgs,
-  notaryKey,
+  notaryAuth,
   notaryLogArgs,
   notarySubmitArgs,
   parseCodesignDetails,
@@ -22,7 +22,7 @@ import {
   signatureProblems,
   signedBuilderArgs,
   type Identity,
-  type NotaryKey,
+  type NotaryAuth,
 } from "./signing.ts";
 
 const USAGE = `Usage: pnpm dist:signed [--sign-only]
@@ -31,7 +31,12 @@ Builds ${NAME} ${VERSION}, signs it with your Developer ID Application identity 
 secure timestamp), notarizes and staples the app and its DMG, checks both with Gatekeeper and copies
 the DMG to release/${releaseDmgName(VERSION)}.
 
+Notarizes with a notarytool keychain profile when ${envName("NOTARY_PROFILE")} is set, else with an
+App Store Connect API key.
+
 Environment:
+  ${envName("NOTARY_PROFILE")}   notarytool keychain profile (xcrun notarytool store-credentials)
+  ${envName("NOTARY_KEYCHAIN")}  the keychain holding that profile (default: the login keychain)
   ${envName("NOTARY_KEY_ID")}    App Store Connect API key id
   ${envName("NOTARY_ISSUER")}    its issuer id
   ${envName("NOTARY_KEY_FILE")}  the .p8 file (default ~/.appstoreconnect/private_keys/AuthKey_<key id>.p8)
@@ -108,16 +113,16 @@ function makeDmg(identity: Identity, dmg: string) {
   run("codesign", ["--verify", "--strict", "--verbose=2", dmg], "codesign --verify (DMG)");
 }
 
-async function notarize(file: string, key: NotaryKey) {
+async function notarize(file: string, notary: NotaryAuth) {
   step(`Notarizing ${path.basename(file)} (usually a few minutes)`);
-  const submitted = capture("xcrun", notarySubmitArgs(file, key));
+  const submitted = capture("xcrun", notarySubmitArgs(file, notary));
   const result = parseNotarySubmit(submitted.out);
   if (submitted.code === 0 && result?.status === "Accepted") {
     process.stdout.write(`Accepted (${result.id}).\n`);
     return;
   }
   process.stderr.write(`${submitted.out.trim()}\n`);
-  if (result) process.stderr.write(`\nNotary log:\n${capture("xcrun", notaryLogArgs(result.id, key)).out.trim()}\n`);
+  if (result) process.stderr.write(`\nNotary log:\n${capture("xcrun", notaryLogArgs(result.id, notary)).out.trim()}\n`);
   fail(`notarization of ${path.basename(file)} ${result ? `ended ${result.status}` : "failed"}`);
 }
 
@@ -170,13 +175,14 @@ async function main() {
   const teamId = /\(([A-Z0-9]{10})\)$/.exec(identity.name)?.[1];
   process.stdout.write(`${NAME} ${VERSION}: signing with ${identity.name}${signOnly ? ", not notarized" : ", notarized"}.\n`);
 
-  const key = signOnly ? undefined : notaryKey(process.env);
-  if (key && "problem" in key) fail(key.problem);
-  if (key) {
-    if (!existsSync(key.keyFile)) fail(`No API key file at ${key.keyFile}`);
+  const notary = signOnly ? undefined : notaryAuth(process.env);
+  if (notary && "problem" in notary) fail(notary.problem);
+  if (notary) {
+    if ("keyFile" in notary && !existsSync(notary.keyFile)) fail(`No API key file at ${notary.keyFile}`);
     step("Checking the notary credentials");
-    const check = capture("xcrun", notaryCheckArgs(key));
-    if (check.code !== 0) fail(`notarytool could not use the API key:\n${check.out.trim()}`);
+    const check = capture("xcrun", notaryCheckArgs(notary));
+    const credentials = "profile" in notary ? `the keychain profile ${notary.profile}` : "the API key";
+    if (check.code !== 0) fail(`notarytool could not use ${credentials}:\n${check.out.trim()}`);
   }
 
   step("Building");
@@ -187,7 +193,7 @@ async function main() {
   verifyApp(identity, teamId);
 
   const dmg = path.join(signedDir, releaseDmgName(VERSION));
-  if (!key) {
+  if (!notary) {
     makeDmg(identity, dmg);
     process.stdout.write(`\nSigned, not notarized (other Macs will warn): ${dmg}\n`);
     return;
@@ -197,11 +203,11 @@ async function main() {
   try {
     const zip = path.join(work, `${NAME}.zip`);
     run("ditto", ["-c", "-k", "--keepParent", appPath, zip], "ditto");
-    await notarize(zip, key);
+    await notarize(zip, notary);
     await staple(appPath);
     assertGatekeeper(["-a", "-t", "exec", "-vv", appPath], "the app");
     makeDmg(identity, dmg);
-    await notarize(dmg, key);
+    await notarize(dmg, notary);
     await staple(dmg);
     assertGatekeeper(["-a", "-t", "open", "--context", "context:primary-signature", "-vv", dmg], "the DMG");
     checkAppInsideDmg(dmg);

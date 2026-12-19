@@ -1,0 +1,117 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dmg:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      HAS_CERT: ${{ secrets.MACOS_CERT_P12 != '' }}
+    steps:
+      - name: A tag needs the certificate
+        if: env.HAS_CERT != 'true' && github.ref_type == 'tag'
+        run: |
+          echo "::error::No MACOS_CERT_P12 secret, so nothing was released: a release must be Developer ID signed and notarized. Add the signing secrets (see README, Releasing) and re-run this workflow."
+          exit 1
+
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Tag matches the version and has release notes
+        if: github.ref_type == 'tag'
+        run: |
+          APP_VERSION="$(node --input-type=module -e 'import { VERSION } from "./src/brand.ts"; console.log(VERSION)')"
+          PACKAGE_VERSION="$(node -p 'require("./package.json").version')"
+          if [ "$GITHUB_REF_NAME" != "v$APP_VERSION" ] || [ "$GITHUB_REF_NAME" != "v$PACKAGE_VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the version (src/brand.ts $APP_VERSION, package.json $PACKAGE_VERSION)."
+            exit 1
+          fi
+          if [ ! -f "docs/releases/$GITHUB_REF_NAME.md" ]; then
+            echo "::error::No release notes at docs/releases/$GITHUB_REF_NAME.md."
+            exit 1
+          fi
+
+      - name: Signing keychain
+        if: env.HAS_CERT == 'true'
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          KC="$RUNNER_TEMP/agent-slides-signing.keychain-db"
+          KC_PASS="$(openssl rand -hex 24)"
+          security create-keychain -p "$KC_PASS" "$KC"
+          echo "AGENT_SLIDES_NOTARY_KEYCHAIN=$KC" >> "$GITHUB_ENV"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KC_PASS" "$KC"
+          echo "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          rm -f "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KC_PASS" "$KC" > /dev/null
+          # shellcheck disable=SC2046
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          xcrun notarytool store-credentials agent-slides-notary --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --keychain "$KC"
+
+      - name: pnpm dist:signed
+        if: env.HAS_CERT == 'true'
+        env:
+          AGENT_SLIDES_NOTARY_PROFILE: agent-slides-notary
+        run: pnpm dist:signed
+
+      - name: Check the DMG with Gatekeeper
+        if: env.HAS_CERT == 'true'
+        run: |
+          for dmg in release/*.dmg; do
+            xcrun stapler validate "$dmg"
+            VERDICT="$(spctl -a -t open --context context:primary-signature -vv "$dmg" 2>&1)"
+            echo "$VERDICT"
+            grep -qx 'source=Notarized Developer ID' <<< "$VERDICT"
+          done
+
+      - name: Ad-hoc DMG (no MACOS_CERT_P12, run by hand)
+        if: env.HAS_CERT != 'true' && github.ref_type != 'tag'
+        run: |
+          echo "::warning::No MACOS_CERT_P12 secret: an ad-hoc signed DMG, not notarized (other Macs warn), and no release."
+          pnpm dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg
+          path: |
+            release/*.dmg
+            dist/desktop/*.dmg
+          if-no-files-found: error
+
+      - name: GitHub Release
+        if: env.HAS_CERT == 'true' && github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          case "$VERSION" in
+            0.0.*) PRERELEASE=true ;;
+            *) PRERELEASE=false ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" release/*.dmg \
+            --verify-tag \
+            --title "Agent Slides $VERSION" \
+            --notes-file "docs/releases/$GITHUB_REF_NAME.md" \
+            "--prerelease=$PRERELEASE"
+
+      - name: Remove the signing keychain
+        if: always() && env.AGENT_SLIDES_NOTARY_KEYCHAIN != ''
+        run: security delete-keychain "$AGENT_SLIDES_NOTARY_KEYCHAIN"

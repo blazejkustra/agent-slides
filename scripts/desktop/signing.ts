@@ -8,6 +8,8 @@ export const BUILT_DMG = "installer.dmg";
 
 export type Identity = { hash: string; name: string };
 export type NotaryKey = { keyId: string; issuer: string; keyFile: string };
+export type NotaryProfile = { profile: string; keychain?: string };
+export type NotaryAuth = NotaryKey | NotaryProfile;
 
 export function parseIdentities(output: string): Identity[] {
   const found: Identity[] = [];
@@ -33,19 +35,28 @@ export function pickIdentity(identities: Identity[], wanted?: string): Identity 
   };
 }
 
-export function notaryKey(env: NodeJS.ProcessEnv): NotaryKey | { problem: string } {
+export function notaryAuth(env: NodeJS.ProcessEnv): NotaryAuth | { problem: string } {
+  const profile = env[envName("NOTARY_PROFILE")]?.trim();
+  if (profile) return { profile, keychain: env[envName("NOTARY_KEYCHAIN")]?.trim() || undefined };
   const keyId = env[envName("NOTARY_KEY_ID")]?.trim();
   const issuer = env[envName("NOTARY_ISSUER")]?.trim();
-  if (!keyId || !issuer) return { problem: `Set ${envName("NOTARY_KEY_ID")} and ${envName("NOTARY_ISSUER")} (an App Store Connect API key) to notarize.` };
+  if (!keyId || !issuer) {
+    return {
+      problem: `Set ${envName("NOTARY_PROFILE")} (a notarytool keychain profile) or ${envName("NOTARY_KEY_ID")} and ${envName("NOTARY_ISSUER")} (an App Store Connect API key) to notarize.`,
+    };
+  }
   const keyFile = env[envName("NOTARY_KEY_FILE")]?.trim() || path.join(os.homedir(), ".appstoreconnect", "private_keys", `AuthKey_${keyId}.p8`);
   return { keyId, issuer, keyFile };
 }
 
-const keyArgs = (key: NotaryKey) => ["--key", key.keyFile, "--key-id", key.keyId, "--issuer", key.issuer];
+function authArgs(auth: NotaryAuth) {
+  if ("profile" in auth) return ["--keychain-profile", auth.profile, ...(auth.keychain ? ["--keychain", auth.keychain] : [])];
+  return ["--key", auth.keyFile, "--key-id", auth.keyId, "--issuer", auth.issuer];
+}
 
-export const notaryCheckArgs = (key: NotaryKey) => ["notarytool", "history", ...keyArgs(key), "--output-format", "json"];
-export const notarySubmitArgs = (file: string, key: NotaryKey) => ["notarytool", "submit", file, ...keyArgs(key), "--wait", "--output-format", "json"];
-export const notaryLogArgs = (id: string, key: NotaryKey) => ["notarytool", "log", id, ...keyArgs(key)];
+export const notaryCheckArgs = (auth: NotaryAuth) => ["notarytool", "history", ...authArgs(auth), "--output-format", "json"];
+export const notarySubmitArgs = (file: string, auth: NotaryAuth) => ["notarytool", "submit", file, ...authArgs(auth), "--wait", "--output-format", "json"];
+export const notaryLogArgs = (id: string, auth: NotaryAuth) => ["notarytool", "log", id, ...authArgs(auth)];
 
 export function parseNotarySubmit(output: string): { id: string; status: string } | undefined {
   const start = output.indexOf("{");

@@ -196,12 +196,29 @@ pnpm desktop           # run the app from source
 pnpm dist              # an ad-hoc signed app and DMG in dist/desktop/, for this Mac only
 ```
 
-A release needs a Developer ID Application certificate in the keychain and an App Store Connect API key:
+Releases are built, signed and published by GitHub Actions (`.github/workflows/release.yml`) when a `v*` tag is pushed. Add these repository secrets once (Settings > Secrets and variables > Actions):
 
-1. Set the version in `package.json` and `src/brand.ts`, and write the notes in `docs/releases/v<version>.md`.
-2. Run `AGENT_SLIDES_NOTARY_KEY_ID=<key id> AGENT_SLIDES_NOTARY_ISSUER=<issuer id> pnpm dist:signed`. It signs, notarizes and staples the app and its DMG and copies the DMG to `release/`. The key is read from `~/.appstoreconnect/private_keys/AuthKey_<key id>.p8` (or `AGENT_SLIDES_NOTARY_KEY_FILE`).
-3. Install the DMG and try it. `node scripts/desktop/check-app.ts --port 9412 --home <decks folder> --agent` drives a copy opened with `--remote-debugging-port=9412` through the main flows and saves screenshots to `test-output/release/`.
-4. Run `pnpm release --prerelease` (leave out the flag for a stable release). It checks the DMG with Gatekeeper, tags main, pushes and creates the GitHub Release.
+- `MACOS_CERT_P12`: the Developer ID Application certificate with its private key, exported as .p12 and base64 encoded (`base64 -i cert.p12 | pbcopy`)
+- `MACOS_CERT_PASSWORD`: the .p12 password
+- `APPLE_ID`: the Apple ID that notarizes
+- `APPLE_TEAM_ID`: the Apple Developer team ID
+- `APPLE_APP_PASSWORD`: an app-specific password for that Apple ID, from account.apple.com
+
+Then, for each release:
+
+1. Set the version in `package.json` and `src/brand.ts`, write the notes in `docs/releases/v<version>.md` and commit.
+2. Tag and push:
+
+   ```sh
+   git tag -a v0.0.1 -m "Agent Slides 0.0.1"
+   git push origin main v0.0.1
+   ```
+
+   The workflow checks that the tag matches both versions and that the notes exist, imports the certificate into a temporary keychain, runs `pnpm dist:signed`, checks the DMG with `stapler validate` and Gatekeeper, and creates the GitHub Release with the DMG and the notes. Versions starting with 0.0 are marked as pre-releases. A tag pushed without `MACOS_CERT_P12` fails without publishing anything; running the workflow by hand without it makes an ad-hoc DMG as a workflow artifact.
+
+3. Install the DMG from the release and try it. `node scripts/desktop/check-app.ts --port 9412 --home <decks folder> --agent` drives a copy opened with `--remote-debugging-port=9412` through the main flows and saves screenshots to `test-output/release/`.
+
+To sign and notarize on your own Mac instead, with a Developer ID Application certificate in the keychain, run `pnpm dist:signed` with either a notarytool keychain profile (`AGENT_SLIDES_NOTARY_PROFILE=<profile>`, made with `xcrun notarytool store-credentials`) or an App Store Connect API key (`AGENT_SLIDES_NOTARY_KEY_ID=<key id> AGENT_SLIDES_NOTARY_ISSUER=<issuer id>`, key read from `~/.appstoreconnect/private_keys/AuthKey_<key id>.p8` or `AGENT_SLIDES_NOTARY_KEY_FILE`). It signs, notarizes and staples the app and its DMG and copies the DMG to `release/`. Publishing always goes through the tag.
 
 ## License
 

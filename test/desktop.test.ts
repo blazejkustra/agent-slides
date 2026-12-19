@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { claudeSignIn, mergePath, parseShellOutput } from "../src/desktop/shellEnv.ts";
 import {
-  notaryKey,
+  notaryAuth,
+  notaryCheckArgs,
   notarySubmitArgs,
   parseCodesignDetails,
   parseIdentities,
@@ -26,11 +27,50 @@ test("picks the Developer ID Application identity and refuses others", () => {
 });
 
 test("notarization takes the API key from the environment", () => {
-  assert.ok("problem" in notaryKey({}));
-  const key = notaryKey({ [envName("NOTARY_KEY_ID")]: "KEY123", [envName("NOTARY_ISSUER")]: "issuer", HOME: "/Users/x" });
-  assert.ok(!("problem" in key));
+  assert.ok("problem" in notaryAuth({}));
+  assert.ok("problem" in notaryAuth({ [envName("NOTARY_KEY_ID")]: "KEY123" }));
+  const key = notaryAuth({ [envName("NOTARY_KEY_ID")]: "KEY123", [envName("NOTARY_ISSUER")]: "issuer", HOME: "/Users/x" });
+  assert.ok("keyFile" in key);
   assert.match(key.keyFile, /AuthKey_KEY123\.p8$/);
-  assert.deepEqual(notarySubmitArgs("app.zip", key).slice(0, 3), ["notarytool", "submit", "app.zip"]);
+  assert.deepEqual(notarySubmitArgs("app.zip", key), [
+    "notarytool",
+    "submit",
+    "app.zip",
+    "--key",
+    key.keyFile,
+    "--key-id",
+    "KEY123",
+    "--issuer",
+    "issuer",
+    "--wait",
+    "--output-format",
+    "json",
+  ]);
+});
+
+test("notarization uses a keychain profile when one is named, as CI does", () => {
+  const ci = notaryAuth({
+    [envName("NOTARY_PROFILE")]: "ci-notary",
+    [envName("NOTARY_KEYCHAIN")]: "/tmp/signing.keychain-db",
+    [envName("NOTARY_KEY_ID")]: "KEY123",
+    [envName("NOTARY_ISSUER")]: "issuer",
+  });
+  assert.deepEqual(ci, { profile: "ci-notary", keychain: "/tmp/signing.keychain-db" });
+  assert.deepEqual(notarySubmitArgs("app.zip", ci), [
+    "notarytool",
+    "submit",
+    "app.zip",
+    "--keychain-profile",
+    "ci-notary",
+    "--keychain",
+    "/tmp/signing.keychain-db",
+    "--wait",
+    "--output-format",
+    "json",
+  ]);
+  const local = notaryAuth({ [envName("NOTARY_PROFILE")]: " my-notary ", [envName("NOTARY_KEYCHAIN")]: "  " });
+  assert.deepEqual(local, { profile: "my-notary", keychain: undefined });
+  assert.deepEqual(notaryCheckArgs(local), ["notarytool", "history", "--keychain-profile", "my-notary", "--output-format", "json"]);
 });
 
 test("reads codesign and spctl verdicts", () => {

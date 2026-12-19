@@ -13,7 +13,6 @@
     "desktop:build": "node scripts/build.ts && node scripts/desktop/build.ts",
     "dist": "pnpm desktop:build && electron-builder --config electron-builder.yml --mac",
     "dist:signed": "node scripts/desktop/dist-signed.ts",
-    "release": "node scripts/desktop/release.ts",
     "test": "pnpm typecheck && pnpm test:unit",
     "test:unit": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.json",
