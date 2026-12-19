@@ -9,3 +9,4 @@ test-output/
 *.p8
 *.pem
 .DS_Store
+release/

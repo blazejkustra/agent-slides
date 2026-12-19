@@ -2,14 +2,14 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { slugify } from "./library.ts";
 import type { DeckStore } from "./store.ts";
-import { waitForRender, withPage } from "./browser.ts";
+import { withPage, type PdfSize, type Viewport } from "./browser.ts";
 
 export type PdfKind = "slides" | "handout";
 
-const PAGE = {
-  slides: { viewport: { width: 1280, height: 720 }, pdf: { width: "1280px", height: "720px" } },
-  handout: { viewport: { width: 794, height: 1123 }, pdf: { format: "A4" } },
-} as const;
+const PAGE: Record<PdfKind, { viewport: Viewport; size: PdfSize }> = {
+  slides: { viewport: { width: 1280, height: 720 }, size: { width: 1280, height: 720 } },
+  handout: { viewport: { width: 794, height: 1123 }, size: "A4" },
+};
 
 export function pdfName(store: DeckStore, kind: PdfKind) {
   return `${slugify(store.deck.title)}-${kind === "slides" ? "slides" : "slides-and-notes"}.pdf`;
@@ -18,11 +18,10 @@ export function pdfName(store: DeckStore, kind: PdfKind) {
 export async function exportPdf(baseUrl: string, store: DeckStore, kind: PdfKind, out?: string): Promise<string> {
   const file = out ?? path.join(store.dir, "exports", pdfName(store, kind));
   mkdirSync(path.dirname(file), { recursive: true });
-  const { viewport, pdf } = PAGE[kind];
+  const { viewport, size } = PAGE[kind];
   await withPage(viewport, async (page) => {
-    await page.goto(`${baseUrl}/print/${encodeURIComponent(store.id)}?kind=${kind}`);
-    await waitForRender(page);
-    await page.pdf({ path: file, printBackground: true, margin: { top: "0", right: "0", bottom: "0", left: "0" }, ...pdf });
+    await page.open(`${baseUrl}/print/${encodeURIComponent(store.id)}?kind=${kind}`);
+    await page.pdf(file, size);
   });
   return file;
 }
@@ -31,9 +30,8 @@ export async function slidePictures(baseUrl: string, store: DeckStore, numbers: 
   return withPage({ width: 1280, height: 720 }, async (page) => {
     const pictures: Buffer[] = [];
     for (const number of numbers) {
-      await page.goto(`${baseUrl}/print/${encodeURIComponent(store.id)}?kind=picture&slide=${number}`);
-      await waitForRender(page);
-      pictures.push(await page.screenshot({ type: "png" }));
+      await page.open(`${baseUrl}/print/${encodeURIComponent(store.id)}?kind=picture&slide=${number}`);
+      pictures.push(await page.png());
     }
     return pictures;
   });

@@ -1,3 +1,5 @@
+<img src="desktop/icon.png" alt="The Agent Slides app icon: a slide on a blue tile with its title selected" width="96">
+
 # Agent Slides
 
 A slide deck editor that runs your own Claude Code: point at anything on a slide, say what you want, and watch the change land.
@@ -20,19 +22,28 @@ If Agent Slides is useful to you, [star it on GitHub](https://github.com/blazejk
 
 ## Quick start
 
+### Download the app
+
+1. Download the `.dmg` from the [releases page](https://github.com/blazejkustra/agent-slides/releases). The app runs on Macs with Apple Silicon and macOS 12 or later.
+2. Open it and drag Agent Slides into Applications.
+3. Open Agent Slides from Applications.
+
+Decks live in `~/Agent Slides`. The first time, Agent Slides adds a short tour deck that explains itself. For the agent, install [Claude Code](https://claude.com/claude-code) and run `claude` once to sign in.
+
+### Run from source
+
 ```sh
 git clone https://github.com/blazejkustra/agent-slides
 cd agent-slides
 pnpm install && pnpm start
 ```
 
-The app opens at http://127.0.0.1:4321. Decks live in `~/Agent Slides` (change it with `pnpm start --home <folder>` or `AGENT_SLIDES_HOME`). The first time, Agent Slides adds a short tour deck that explains itself.
+The editor opens in your browser at http://127.0.0.1:4321. Decks live in `~/Agent Slides` (change it with `pnpm start --home <folder>` or `AGENT_SLIDES_HOME`). `pnpm desktop` runs the macOS app from source instead.
 
 ## Requirements
 
-- **Node 24** and **pnpm**.
 - **[Claude Code](https://claude.com/claude-code)**, installed and signed in, for the agent. Agent Slides runs your own `claude` with whatever sign-in it already has (a Claude subscription, an API key, Bedrock or Vertex AI), and usage is billed the way your Claude Code usage normally is. Everything else works without it.
-- **Chrome or Chromium** for PDF export and for the agent's slide previews. Agent Slides uses Google Chrome when it is installed and falls back to Playwright's Chromium (`pnpm exec playwright install chromium`). Set `AGENT_SLIDES_CHROME` to use a specific browser.
+- **From source:** Node 24 and pnpm, plus Chrome or Chromium for PDF export and the agent's slide previews. Agent Slides uses Google Chrome when it is installed and falls back to Playwright's Chromium (`pnpm exec playwright install chromium`). Set `AGENT_SLIDES_CHROME` to use a specific browser. The app renders with its own built-in Chromium.
 
 ## Talk to the agent
 
@@ -176,6 +187,22 @@ pnpm verify --firefox-server=ws://127.0.0.1:3999/
 
 The name lives in `src/brand.ts`. To rename the project, run `node scripts/rename.ts "New Name"` and commit the result.
 
+## Releasing
+
+The macOS app is Electron around the same server (`src/desktop/`, `electron-builder.yml`).
+
+```sh
+pnpm desktop           # run the app from source
+pnpm dist              # an ad-hoc signed app and DMG in dist/desktop/, for this Mac only
+```
+
+A release needs a Developer ID Application certificate in the keychain and an App Store Connect API key:
+
+1. Set the version in `package.json` and `src/brand.ts`, and write the notes in `docs/releases/v<version>.md`.
+2. Run `AGENT_SLIDES_NOTARY_KEY_ID=<key id> AGENT_SLIDES_NOTARY_ISSUER=<issuer id> pnpm dist:signed`. It signs, notarizes and staples the app and its DMG and copies the DMG to `release/`. The key is read from `~/.appstoreconnect/private_keys/AuthKey_<key id>.p8` (or `AGENT_SLIDES_NOTARY_KEY_FILE`).
+3. Install the DMG and try it. `node scripts/desktop/check-app.ts --port 9412 --home <decks folder> --agent` drives a copy opened with `--remote-debugging-port=9412` through the main flows and saves screenshots to `test-output/release/`.
+4. Run `pnpm release --prerelease` (leave out the flag for a stable release). It checks the DMG with Gatekeeper, tags main, pushes and creates the GitHub Release.
+
 ## License
 
-MIT, see [LICENSE](LICENSE). The bundled fonts (Inter and JetBrains Mono) are under the SIL Open Font License, and code highlighting uses highlight.js (BSD 3-Clause). Not affiliated with Anthropic.
+MIT, see [LICENSE](LICENSE). The bundled fonts (Inter and JetBrains Mono) are under the SIL Open Font License, and code highlighting uses highlight.js (BSD 3-Clause). The macOS app is built on Electron (MIT) and Chromium, whose licenses ship inside it. Not affiliated with Anthropic.

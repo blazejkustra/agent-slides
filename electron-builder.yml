@@ -1,0 +1,44 @@
+appId: com.blazejkustra.agentslides
+productName: Agent Slides
+electronVersion: 44.6.0
+npmRebuild: false
+publish: null
+asar: false
+directories:
+  app: dist/app
+  output: dist/desktop
+  buildResources: desktop
+files:
+  - "**/*"
+  - "!node_modules/**"
+extraResources:
+  - from: LICENSE
+    to: LICENSE.txt
+  - from: node_modules/electron/dist/LICENSE
+    to: licenses/LICENSE.electron.txt
+  - from: node_modules/electron/dist/LICENSES.chromium.html
+    to: licenses/LICENSES.chromium.html
+electronLanguages: [en, en_GB]
+dmg:
+  title: Agent Slides
+  background: desktop/background.png
+  iconSize: 128
+  iconTextSize: 13
+  contents:
+    - x: 180
+      y: 190
+      type: file
+    - x: 480
+      y: 190
+      type: link
+      path: /Applications
+afterSign: scripts/desktop/after-sign.ts
+mac:
+  category: public.app-category.productivity
+  icon: desktop/icon.icns
+  minimumSystemVersion: "12.0"
+  identity: "-"
+  hardenedRuntime: false
+  target:
+    - target: dmg
+      arch: arm64

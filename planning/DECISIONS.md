@@ -4,14 +4,24 @@ Short notes on the choices behind Agent Slides v1, so the next person can disagr
 
 ## Shell: a local server and the browser you already have
 
-Agent Slides is a Node process (`pnpm start`) that serves the editor at `127.0.0.1` and opens it in your default browser. No Electron, no Tauri.
+Agent Slides is a Node process (`pnpm start`) that serves the editor at `127.0.0.1` and opens it in your default browser. Since 0.0.1 a macOS app wraps the same server (see the next section), and browser mode keeps working.
 
 - **Presenting needs two windows on two screens.** Browsers already do fullscreen, multi-monitor windows and `BroadcastChannel` sync between them, and presenters already trust their browser on a projector. The presenter window is a second tab opened with S.
 - **The agent needs a real machine.** Claude Code runs as a local process with the user's own sign-in, reads and writes files, and renders slides through headless Chrome. A local Node server gives it all of that with no packaging work.
-- **PDF and share builds reuse the same renderer.** Export prints the same page the audience sees, through Playwright, so a slide looks identical in the editor, in present mode, in the PDF and on the shared link.
-- **Cost of the choice:** no app icon or menu bar, and the user needs Node and pnpm. An Electron or Tauri wrapper can come later around the same server without changing the format or the UI.
+- **PDF and share builds reuse the same renderer.** Export prints the same page the audience sees (through Playwright in browser mode, through Electron's Chromium in the app), so a slide looks identical in the editor, in present mode, in the PDF and on the shared link.
+- **Cost of the choice:** no app icon or menu bar, and the user needs Node and pnpm. The desktop app below adds both around the same server without changing the format or the UI.
 
 The server listens only on `127.0.0.1` and rejects requests whose `Host` or `Origin` points anywhere else, so other sites cannot drive it.
+
+## Desktop app: Electron around the same server
+
+The macOS app (0.0.1) is Electron 44 packaged with electron-builder, following Uncut. It sits next to browser mode: `pnpm start` works as before, and `pnpm desktop` runs the app from source.
+
+- **The server runs inside the app.** The main process (`src/desktop/main.ts`) starts the same `AppServer` on `127.0.0.1` (port 4321, or a free one when that is taken) and opens the editor in a window. Present opens a fullscreen window and S opens the presenter as a second window; they stay in sync through `BroadcastChannel` as in the browser. Links to other sites open in the default browser, and the menu bar has the usual Edit, View, Window and Help menus.
+- **Rendering uses Electron's Chromium.** PDF export, the agent's slide pictures and the share build load the print page in a hidden offscreen window and call `printToPDF` or `capturePage`, so the app needs no Chrome and no Playwright download. Both renderers sit behind one small interface in `src/server/browser.ts`.
+- **The agent still runs the user's own `claude`.** Apps opened from Finder get a bare PATH, so at launch the app asks the login shell for PATH and Claude Code's sign-in variables, as Uncut does, and adds the usual install folders (`~/.local/bin`, Homebrew). Without `claude` the agent panel says how to install it. The Agent SDK's own Claude Code binary stays out of the app.
+- **Packaging:** esbuild bundles the main process into `dist/app` next to the web build and the tour deck, so no `node_modules` ship. Apple Silicon only for now. `pnpm dist:signed` signs with a Developer ID identity, the hardened runtime and a secure timestamp, then notarizes and staples the app and its DMG with an App Store Connect API key read from environment variables, the same steps as Uncut's script.
+- **Not yet:** auto-update and an Intel build. Publishing a share link still runs `npx wrangler`, so it needs Node; Preview locally works without it.
 
 ## Deck format: one YAML file per deck
 
